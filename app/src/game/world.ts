@@ -643,7 +643,9 @@ export function buildWorld(): World {
     aviaryEntry: { x: 21, y: 31 },
     fountain,
     npcs: [
-      { x: 12, y: 25, npcId: 'sage' },
+      // In the corner of the house, not at (12, 25): that is the only way past the guest bed to the tile between the
+      // two beds, so a dog who slept there would wake sealed in, with the sage as the fourth wall.
+      { x: 11, y: 24, npcId: 'sage' },
       { x: 4, y: 20, npcId: 'oracle' },
       { x: 14, y: 11, npcId: 'traveler' },
       { x: 21, y: 4, npcId: 'captain' },

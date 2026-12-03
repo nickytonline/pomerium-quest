@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
-import { ALWAYS_AWAKE, BEDS, NPC_BEDS, TILE, buildWorld, goesToBed, nearestBed, same } from './world.ts'
+import {
+  ALWAYS_AWAKE,
+  BEDS,
+  NPC_BEDS,
+  PLAYER_TERRAIN,
+  TILE,
+  buildWorld,
+  goesToBed,
+  nearestBed,
+  same,
+} from './world.ts'
 
 const { tiles } = buildWorld()
 
@@ -58,5 +68,52 @@ describe('who goes to bed at night', () => {
 
   it('gives nobody who stays awake a bed', () => {
     for (const id of ALWAYS_AWAKE) expect(NPC_BEDS[id]).toBeUndefined()
+  })
+})
+
+describe("the sage's house", () => {
+  it('has no floor tile that the sage seals off, so waking beside a bed never traps the dog', () => {
+    const { tiles, npcs } = buildWorld()
+    const inside = { x0: 11, y0: 24, x1: 13, y1: 26 }
+    const door = { x: 10, y: 25 }
+    const posts = npcs.filter((npc) => npc.x >= 10 && npc.x <= 14 && npc.y >= 23 && npc.y <= 27)
+
+    const floor: { x: number; y: number }[] = []
+
+    for (let y = inside.y0; y <= inside.y1; y++)
+      for (let x = inside.x0; x <= inside.x1; x++)
+        if (PLAYER_TERRAIN.has(tiles[y]?.[x] ?? -1)) floor.push({ x, y })
+
+    // Every floor tile must stay reachable from the door with the NPCs standing at their posts.
+    const seen = new Set([`${door.x},${door.y}`])
+    let frontier = [door]
+
+    while (frontier.length > 0) {
+      const next: { x: number; y: number }[] = []
+
+      for (const at of frontier)
+        for (const step of [
+          { x: 1, y: 0 },
+          { x: -1, y: 0 },
+          { x: 0, y: 1 },
+          { x: 0, y: -1 },
+        ]) {
+          const to = { x: at.x + step.x, y: at.y + step.y }
+          const open = floor.some((tile) => same(tile, to)) && !posts.some((npc) => same(npc, to))
+
+          if (open && !seen.has(`${to.x},${to.y}`)) {
+            seen.add(`${to.x},${to.y}`)
+            next.push(to)
+          }
+        }
+
+      frontier = next
+    }
+
+    const sealed = floor.filter(
+      (tile) => !posts.some((npc) => same(npc, tile)) && !seen.has(`${tile.x},${tile.y}`),
+    )
+
+    expect(sealed).toEqual([])
   })
 })
