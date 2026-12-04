@@ -76,7 +76,7 @@ function PerchPanel({ perch, flight }: { readonly perch: PerchView; readonly fli
   const { tool } = perch
   const { title, description } = OWL_ERRANDS[tool]
   const zone = zoneById('aviary')
-  const url = `${aviaryOrigin(location.origin)}${MCP_PATH}`
+  const url = `${aviaryOrigin()}${MCP_PATH}`
   const identity = useQuest((s) => s.identity)
 
   // Escape leaves the perch wherever focus is.
@@ -213,7 +213,7 @@ function FalconersErrandPanel({ flight }: { readonly flight: OwlFlight }) {
   const tool = OWL_TOOLS.openCage
   const { title } = OWL_ERRANDS[tool]
   const zone = zoneById('aviary')
-  const url = `${aviaryOrigin(location.origin)}${MCP_PATH}`
+  const url = `${aviaryOrigin()}${MCP_PATH}`
   const identity = useQuest((s) => s.identity)
   const request = { method: 'POST', path: MCP_PATH, tool } as const
   const { outcome } = flight

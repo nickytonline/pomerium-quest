@@ -5,6 +5,8 @@ export class QuestConfig extends Context.Service<
   {
     /** Public origin of the game route, e.g. https://game.localhost.pomerium.io */
     readonly publicOrigin: string
+    /** Public origin of the Aviary, the MCP server's route. QUEST_AVIARY_ORIGIN, required. */
+    readonly aviaryOrigin: string
     /** In-cluster address of Keycloak (the Oracle), for its admin API. */
     readonly keycloakUrl: string
     readonly keycloakRealm: string
@@ -26,6 +28,10 @@ export const QuestConfigLive = Layer.effect(
     const publicOrigin = yield* Config.String('QUEST_PUBLIC_ORIGIN').pipe(
       Config.withDefault('http://localhost:3000'),
     )
+
+    // No default: the Aviary's host is not derivable from the game's (quest-game.x has no aviary.x), and a wrong guess
+    // fails silently. render.ts sets it for every deployment.
+    const aviaryOrigin = yield* Config.String('QUEST_AVIARY_ORIGIN')
 
     const keycloakUrl = yield* Config.String('KEYCLOAK_URL').pipe(Config.withDefault('http://localhost:8080'))
     const keycloakRealm = yield* Config.String('KEYCLOAK_REALM').pipe(Config.withDefault('kingdom'))
@@ -50,6 +56,7 @@ export const QuestConfigLive = Layer.effect(
 
     return {
       publicOrigin,
+      aviaryOrigin,
       keycloakUrl,
       keycloakRealm,
       keycloakClientId,

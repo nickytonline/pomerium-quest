@@ -397,7 +397,7 @@ function refusedView(tool: OwlTool, id: Identity, flight: OwlFlight, requestId: 
   return {
     status: 200,
     title: 'Tool call refused',
-    requestLine: `POST ${aviaryOrigin(location.origin)}${MCP_PATH} · tools/call ${tool}`,
+    requestLine: `POST ${aviaryOrigin()}${MCP_PATH} · tools/call ${tool}`,
     who: who(id),
     lines: cached ? decide(zone, cached, request).lines : decision.lines,
     rpc: { request: flight.request, response: flight.response },

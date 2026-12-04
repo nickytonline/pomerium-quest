@@ -119,6 +119,7 @@ function fakeCluster() {
 
   const config = Layer.succeed(QuestConfig, {
     publicOrigin: 'https://game.localhost.pomerium.io',
+    aviaryOrigin: 'https://aviary.localhost.pomerium.io',
     keycloakUrl: '',
     keycloakRealm: '',
     keycloakClientId: '',
