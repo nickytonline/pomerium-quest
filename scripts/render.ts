@@ -574,6 +574,7 @@ function manifests(secrets: Secrets): Yaml[] {
       {
         env: [
           { name: 'QUEST_PUBLIC_ORIGIN', value: publicUrl('game') },
+          { name: 'QUEST_AVIARY_ORIGIN', value: publicUrl(AVIARY_HOST) },
           { name: 'KEYCLOAK_URL', value: svc('keycloak', 8080) },
           { name: 'KEYCLOAK_REALM', value: REALM },
           { name: 'KEYCLOAK_CLIENT_ID', value: 'quest-admin' },

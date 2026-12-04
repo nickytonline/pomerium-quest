@@ -79,8 +79,20 @@ export const AVIARY_HOST = 'aviary'
 /** The path of the MCP endpoint on the Aviary's host. */
 export const MCP_PATH = '/mcp'
 
-/** The Aviary's public origin, given the game's: the same domain and port, with the host's first label swapped. */
+/** The origin the server was configured with (QUEST_AVIARY_ORIGIN); set once in the browser, before any panel reads it. */
+let configuredAviaryOrigin: string | null = null
+
+export const setAviaryOrigin = (origin: string) => {
+  configuredAviaryOrigin = origin
+}
+
+/**
+ * The Aviary's public origin. The configured one when the server has it; otherwise derived from the game's:
+ * the same domain and port, with the host's first label swapped (game.x becomes aviary.x).
+ */
 export const aviaryOrigin = (gameOrigin: string) => {
+  if (configuredAviaryOrigin) return configuredAviaryOrigin
+
   const url = new URL(gameOrigin)
   url.hostname = [AVIARY_HOST, ...url.hostname.split('.').slice(1)].join('.')
 

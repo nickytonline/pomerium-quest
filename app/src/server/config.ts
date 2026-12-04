@@ -1,3 +1,4 @@
+import { aviaryOrigin as aviaryOriginFrom } from '../game/owl.ts'
 import { Config, Context, Effect, Layer, Redacted } from 'effect'
 
 export class QuestConfig extends Context.Service<
@@ -5,6 +6,8 @@ export class QuestConfig extends Context.Service<
   {
     /** Public origin of the game route, e.g. https://game.localhost.pomerium.io */
     readonly publicOrigin: string
+    /** Public origin of the Aviary, the MCP server's route. QUEST_AVIARY_ORIGIN, else derived from `publicOrigin`. */
+    readonly aviaryOrigin: string
     /** In-cluster address of Keycloak (the Oracle), for its admin API. */
     readonly keycloakUrl: string
     readonly keycloakRealm: string
@@ -26,6 +29,8 @@ export const QuestConfigLive = Layer.effect(
     const publicOrigin = yield* Config.String('QUEST_PUBLIC_ORIGIN').pipe(
       Config.withDefault('http://localhost:3000'),
     )
+
+    const aviaryOverride = yield* Config.String('QUEST_AVIARY_ORIGIN').pipe(Config.withDefault(''))
 
     const keycloakUrl = yield* Config.String('KEYCLOAK_URL').pipe(Config.withDefault('http://localhost:8080'))
     const keycloakRealm = yield* Config.String('KEYCLOAK_REALM').pipe(Config.withDefault('kingdom'))
@@ -50,6 +55,7 @@ export const QuestConfigLive = Layer.effect(
 
     return {
       publicOrigin,
+      aviaryOrigin: aviaryOverride || aviaryOriginFrom(publicOrigin),
       keycloakUrl,
       keycloakRealm,
       keycloakClientId,

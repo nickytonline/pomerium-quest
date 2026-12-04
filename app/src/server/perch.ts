@@ -1,5 +1,5 @@
 import { Effect, Option, Schema } from 'effect'
-import { MCP_PATH, aviaryOrigin } from '../game/owl.ts'
+import { MCP_PATH } from '../game/owl.ts'
 import type { OwlCall, OwlFlight, OwlOutcome } from '../game/perch.ts'
 import { QuestConfig } from './config.ts'
 
@@ -49,12 +49,13 @@ const messageIn = (body: string, contentType: string) => {
 const params = (call: OwlCall) =>
   call.method === 'tools/call' ? { params: { name: call.tool, arguments: call.args ?? {} } } : {}
 
-function read(status: number, message: string): OwlOutcome {
+function read(status: number, message: string, url: string): OwlOutcome {
   if (status === 401) return { kind: 'signin' }
 
   const parsed = Option.getOrNull(Schema.decodeUnknownOption(Schema.fromJsonString(Rpc))(message))
 
-  if (!parsed) return { kind: 'error', message: `the Aviary answered ${status}` }
+  if (!parsed)
+    return { kind: 'error', message: `the Aviary at ${url} answered ${status} without a JSON-RPC message` }
 
   const { result, error } = parsed
 
@@ -90,7 +91,7 @@ const pretty = (message: string) => {
 export const fly = (request: Request, call: OwlCall) =>
   Effect.gen(function* () {
     const config = yield* QuestConfig
-    const url = `${aviaryOrigin(config.publicOrigin)}${MCP_PATH}`
+    const url = `${config.aviaryOrigin}${MCP_PATH}`
     const rpc = JSON.stringify({ jsonrpc: '2.0', id: 1, method: call.method, ...params(call) }, null, 2)
     const authorization = request.headers.get('authorization')
 
@@ -124,7 +125,7 @@ export const fly = (request: Request, call: OwlCall) =>
         request: rpc,
         status: response.status,
         response: message ? pretty(message) : null,
-        outcome: read(response.status, message),
+        outcome: read(response.status, message, url),
       }
     }).pipe(Effect.catch((error) => Effect.succeed(lost(String(error)))))
   })

@@ -1,9 +1,13 @@
 import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { setAviaryOrigin } from '../game/owl'
 import { FAVICON } from '../game/sheets'
+import { getAviaryOrigin } from '../server/origins'
 import appCss from '../styles.css?url'
 
 export const Route = createRootRoute({
+  // Runs on the server for the first page and in the browser after: the UI reads the origin from owl.ts.
+  loader: async () => setAviaryOrigin(await getAviaryOrigin()),
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
