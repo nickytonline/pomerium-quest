@@ -201,9 +201,9 @@ export const policyDocument = (rules: readonly PolicyRule[]) =>
   rules.map((rule) => ({ [rule.action]: { [rule.match]: rule.criteria.map(criterionDocument) } }))
 
 /** Route config as YAML, the way it appears in the Pomerium config file. */
-export function routeYaml(zone: Zone, host: string, upstream: string): string {
+export function routeYaml(zone: Zone, origin: string, upstream: string): string {
   return [
-    `- from: https://${host}`,
+    `- from: ${origin}`,
     // An MCP server has its whole host, so there is no prefix to match.
     ...(zone.host ? [] : [`  prefix: ${zone.prefix}`]),
     `  to: ${upstream}`,
