@@ -35,7 +35,7 @@ const MCP_UPSTREAM = 'http://mcp.quest.svc.cluster.local:3000'
 /** A zone's route as it appears in Pomerium's config: an MCP server on its own host, the rest on the game's. */
 export const zoneRouteYaml = (zone: Zone) =>
   zone.host
-    ? routeYaml(zone, new URL(aviaryOrigin(location.origin)).host, MCP_UPSTREAM)
+    ? routeYaml(zone, new URL(aviaryOrigin()).host, MCP_UPSTREAM)
     : routeYaml(zone, location.host, UPSTREAM)
 
 /** Townsfolk as Pomerium sees them: the same accounts that visit the player's house. */

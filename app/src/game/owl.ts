@@ -86,15 +86,9 @@ export const setAviaryOrigin = (origin: string) => {
   configuredAviaryOrigin = origin
 }
 
-/**
- * The Aviary's public origin. The configured one when the server has it; otherwise derived from the game's:
- * the same domain and port, with the host's first label swapped (game.x becomes aviary.x).
- */
-export const aviaryOrigin = (gameOrigin: string) => {
-  if (configuredAviaryOrigin) return configuredAviaryOrigin
+/** The Aviary's public origin, as the server was configured (QUEST_AVIARY_ORIGIN). Throws before the root route has loaded it. */
+export const aviaryOrigin = () => {
+  if (!configuredAviaryOrigin) throw new Error('the Aviary origin is not loaded yet')
 
-  const url = new URL(gameOrigin)
-  url.hostname = [AVIARY_HOST, ...url.hostname.split('.').slice(1)].join('.')
-
-  return url.origin
+  return configuredAviaryOrigin
 }
