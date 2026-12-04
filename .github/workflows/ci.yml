@@ -25,7 +25,11 @@ jobs:
       - run: npm run check
 
   test:
-    runs-on: ubuntu-latest
+    # Playwright 1.57 has no chromium download for ubuntu26.04 (ubuntu-latest).
+    # The matching image already has Chromium; a host-side CDN install hung for 25+ minutes.
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.57.0-noble
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,6 +39,11 @@ jobs:
           node-version: 26.13.1
           cache: npm
       - run: npm ci
+      # Call the lockfile binary directly so npm/npx cannot resolve a different Playwright.
+      - run: ./node_modules/.bin/playwright --version
+      - name: Install Playwright Chromium
+        timeout-minutes: 3
+        run: ./node_modules/.bin/playwright install chromium
       - run: npm test
 
   # Plays every gate on a real Pomerium: a k3d cluster with Keycloak, then ./quest test (Vitest).
