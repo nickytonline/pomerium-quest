@@ -35,8 +35,8 @@ jobs:
           node-version: 26.13.1
           cache: npm
       - run: npm ci
-      # The pause-menu browser test launches Playwright's bundled Chromium.
-      - run: npx playwright install --with-deps chromium
+      # Use the lockfile's Playwright. --with-deps fails on ubuntu-latest (26.04) with 1.57.
+      - run: npx --no-install playwright install chromium
       - run: npm test
 
   # Plays every gate on a real Pomerium: a k3d cluster with Keycloak, then ./quest test (Vitest).
