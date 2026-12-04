@@ -167,8 +167,9 @@
     }
   }
 
-  /* The Journal: a side panel in landscape, a bottom sheet in portrait. */
-  .journal-drawer {
+  /* Journal and pause menu: a side panel in landscape, a bottom sheet in portrait.
+     Scrolls when the actions (or the restart confirm) don't fit the sheet. */
+  .sheet-drawer {
     position: fixed;
     z-index: 50;
     display: grid;
@@ -184,7 +185,7 @@
   }
 
   @media (orientation: portrait) {
-    .journal-drawer {
+    .sheet-drawer {
       inset: auto 0 0 0;
       width: auto;
       max-height: 85dvh;
@@ -268,12 +269,12 @@
    motion-safe: variant), so a browser that doesn't know the query, or a player who asked for less
    motion, gets none of it. */
 @media (prefers-reduced-motion: no-preference) {
-  .journal-drawer {
+  .sheet-drawer {
     animation: journal-from-right 160ms ease-out;
   }
 
   @media (orientation: portrait) {
-    .journal-drawer {
+    .sheet-drawer {
       animation-name: journal-from-bottom;
     }
   }

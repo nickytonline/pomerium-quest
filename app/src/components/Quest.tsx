@@ -494,7 +494,7 @@ function Kingdom() {
               <FalconersErrand />
               <DenyScreen />
               <HouseEditor />
-              <PauseMenu />
+              {!touch && <PauseMenu />}
             </div>
           </div>
           {touch ? (
@@ -507,6 +507,7 @@ function Kingdom() {
           )}
         </section>
         <Journal drawer={!wide} />
+        {touch && <PauseMenu drawer />}
       </div>
       <SignInSheet />
       <Finale />
@@ -590,7 +591,7 @@ function JournalDrawer({ children }: { readonly children: ReactNode }) {
       />
       <aside
         ref={drawer}
-        className="journal-drawer"
+        className="sheet-drawer"
         role="dialog"
         aria-modal="true"
         aria-labelledby="journal-title"
@@ -672,12 +673,102 @@ function SignInSheet() {
   )
 }
 
-function PauseMenu() {
+function PauseMenu({ drawer = false }: { readonly drawer?: boolean }) {
   const open = useQuest((s) => s.menuOpen)
   const savedAt = useQuest((s) => s.savedAt)
   const [confirmingRestart, setConfirmingRestart] = useState(false)
+  const sheet = useRef<HTMLElement>(null)
 
   if (!open) return null
+
+  const trapFocus = (event: ReactKeyboardEvent) => {
+    if (event.key !== 'Tab' || !sheet.current) return
+    const focusable = sheet.current.querySelectorAll<HTMLElement>('button, a[href]')
+    const first = focusable[0]
+    const last = focusable[focusable.length - 1]
+
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault()
+      last?.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first?.focus()
+    }
+  }
+
+  const actions = (
+    <>
+      {!drawer && (
+        <button className={menuButton} type="button" onClick={() => quest.closeMenu()} autoFocus>
+          Resume
+        </button>
+      )}
+      {!sideBySide() && (
+        <button className={menuButton} type="button" onClick={() => quest.openJournal()}>
+          Journal
+        </button>
+      )}
+      <button className={menuButton} type="button" onClick={() => quest.save()}>
+        Save game
+      </button>
+      <SoundToggle setting="music" label="Music" />
+      <SoundToggle setting="effects" label="Sound effects" />
+      {confirmingRestart ? (
+        <div className="grid gap-2 rounded border-2 border-deny p-3 text-[0.9rem]">
+          <span>Restart from the village? Your lessons, progress and claims are cleared.</span>
+          <div className="flex gap-2">
+            <button className={menuButton} type="button" onClick={() => void startOver()}>
+              Restart
+            </button>
+            <button className={menuButton} type="button" onClick={() => setConfirmingRestart(false)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button className={menuButton} type="button" onClick={() => setConfirmingRestart(true)}>
+          Restart
+        </button>
+      )}
+      <button className={menuButton} type="button" onClick={() => quest.quit()}>
+        Quit to title
+      </button>
+      <p className="m-0 text-[0.8rem] text-muted">
+        Progress saves automatically as you play{savedAt ? `; last saved at ${savedAt}` : ''}. Your sign-in
+        stays with Pomerium.
+      </p>
+    </>
+  )
+
+  if (drawer) {
+    return (
+      <>
+        <div
+          className="fixed inset-0 z-40 bg-night-deep/70"
+          aria-hidden="true"
+          onClick={() => quest.closeMenu()}
+        />
+        <aside
+          ref={sheet}
+          className="sheet-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="menu-title"
+          onKeyDown={trapFocus}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="menu-title" className="m-0 font-display text-[1.4rem] text-sun">
+              Paused
+            </h2>
+            <button className={headerButton} type="button" onClick={() => quest.closeMenu()} autoFocus>
+              Resume
+            </button>
+          </div>
+          {actions}
+        </aside>
+      </>
+    )
+  }
 
   return (
     <div
@@ -690,43 +781,7 @@ function PauseMenu() {
         <h2 id="menu-title" className="m-0 font-display text-[1.4rem] text-sun">
           Paused
         </h2>
-        <button className={menuButton} type="button" onClick={() => quest.closeMenu()} autoFocus>
-          Resume
-        </button>
-        {!sideBySide() && (
-          <button className={menuButton} type="button" onClick={() => quest.openJournal()}>
-            Journal
-          </button>
-        )}
-        <button className={menuButton} type="button" onClick={() => quest.save()}>
-          Save game
-        </button>
-        <SoundToggle setting="music" label="Music" />
-        <SoundToggle setting="effects" label="Sound effects" />
-        {confirmingRestart ? (
-          <div className="grid gap-2 rounded border-2 border-deny p-3 text-[0.9rem]">
-            <span>Restart from the village? Your lessons, progress and claims are cleared.</span>
-            <div className="flex gap-2">
-              <button className={menuButton} type="button" onClick={() => void startOver()}>
-                Restart
-              </button>
-              <button className={menuButton} type="button" onClick={() => setConfirmingRestart(false)}>
-                Cancel
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button className={menuButton} type="button" onClick={() => setConfirmingRestart(true)}>
-            Restart
-          </button>
-        )}
-        <button className={menuButton} type="button" onClick={() => quest.quit()}>
-          Quit to title
-        </button>
-        <p className="m-0 text-[0.8rem] text-muted">
-          Progress saves automatically as you play{savedAt ? `; last saved at ${savedAt}` : ''}. Your sign-in
-          stays with Pomerium.
-        </p>
+        {actions}
       </div>
     </div>
   )
