@@ -35,6 +35,13 @@ jobs:
           node-version: 26.13.1
           cache: npm
       - run: npm ci
+      # The pause-menu browser test drives Google Chrome through Playwright's chrome channel.
+      - name: Install Google Chrome
+        run: |
+          wget -qO- https://dl.google.com/linux/linux_signing_key.pub | sudo gpg --dearmor -o /usr/share/keyrings/google-chrome.gpg
+          echo 'deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.gpg] https://dl.google.com/linux/chrome/deb/ stable main' | sudo tee /etc/apt/sources.list.d/google-chrome.list
+          sudo apt-get update
+          sudo apt-get install -y google-chrome-stable
       - run: npm test
 
   # Plays every gate on a real Pomerium: a k3d cluster with Keycloak, then ./quest test (Vitest).
