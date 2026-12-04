@@ -25,7 +25,8 @@ jobs:
       - run: npm run check
 
   test:
-    runs-on: ubuntu-latest
+    # Playwright 1.57 has no chromium download for ubuntu26.04 (ubuntu-latest).
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,8 +36,9 @@ jobs:
           node-version: 26.13.1
           cache: npm
       - run: npm ci
-      # Use the lockfile's Playwright. --with-deps fails on ubuntu-latest (26.04) with 1.57.
-      - run: npx --no-install playwright install chromium
+      # Call the lockfile binary directly so npm/npx cannot resolve a different Playwright.
+      - run: ./node_modules/.bin/playwright --version
+      - run: ./node_modules/.bin/playwright install chromium
       - run: npm test
 
   # Plays every gate on a real Pomerium: a k3d cluster with Keycloak, then ./quest test (Vitest).
