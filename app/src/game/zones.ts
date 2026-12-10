@@ -3,7 +3,7 @@
 // shows the same policy on signs and denial screens.
 
 import { GROUPS } from './groups.ts'
-import { AVIARY_HOST, FORBIDDEN_PREFIX, MCP_PATH } from './owl.ts'
+import { AVIARY_HOST, FORBIDDEN_PREFIX, MCP_PATH, TOWER_PATH } from './owl.ts'
 
 /**
  * One PPL criterion, e.g. { kind: 'claim', claim: 'groups', value: 'knights' } renders as
@@ -48,6 +48,7 @@ export type ZoneId =
   | 'builder'
   | 'perch'
   | 'aviary'
+  | 'scribe'
   | 'eyrie'
 
 export interface Zone {
@@ -58,6 +59,8 @@ export interface Zone {
   readonly policy: readonly PolicyRule[]
   /** A zone with a host of its own (aviary.<domain>) instead of a path on the game's. MCP servers need one. */
   readonly host?: typeof AVIARY_HOST
+  /** On a host shared with another route: matches only its own prefix, where a route that has the host to itself matches all of it. */
+  readonly sharesHost?: true
   /**
    * An MCP route. A `server` is where tools are called: Pomerium signs MCP clients in and can check each
    * tool call. A `client` is an app that calls MCP servers for its user: Pomerium hands it a token to do so.
@@ -132,6 +135,18 @@ export const ZONES: readonly Zone[] = [
         { kind: 'claim_exclude', claim: 'groups', value: GROUPS.distinguishedFalconers },
       ),
     ],
+    mcp: 'server',
+  },
+  // Chapter three's Scribe's Tower is a second MCP server on the Aviary's host, at its own path. Its route
+  // admits any knight, since the Captain only sends a knight's owl; which skills the owl is shown is up to
+  // the server, by the groups in its token.
+  {
+    id: 'scribe',
+    name: "The Scribe's Tower",
+    host: AVIARY_HOST,
+    sharesHost: true,
+    prefix: TOWER_PATH,
+    policy: [all(citizen, inGroup(GROUPS.knights))],
     mcp: 'server',
   },
   // The end of chapter two, as the keep ends chapter one: one rule, asking for everything both chapters earn.
