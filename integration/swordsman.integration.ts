@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 
 import { SWORDSMAN_SKILL, SWORDSMAN_URI } from '../app/src/game/skills.ts'
-import { GROUPS, type Player, becomeCitizen, field, newPlayer, reachTheKeep, until } from './support.ts'
+import { GROUPS, type Player, becomeCitizen, call, field, newPlayer, reachTheKeep, until } from './support.ts'
 
 let player: Player
 
@@ -15,7 +15,7 @@ const rollHas = (text: string) => text.includes(SWORDSMAN_SKILL)
 /** Asks for the roll until it lists the swordsman skill, since new claims take a moment to reach Pomerium. */
 const rollUntilListed = () => until(roll, (text) => rollHas(text), 45, 2000)
 
-// A citizen, who has none of the claims chapter three asks for yet.
+// A citizen, who has none of the claims chapter three asks for yet: it comes after chapter two's last gate.
 beforeAll(async () => {
   player = await newPlayer('swordsman')
   await becomeCitizen(player)
@@ -32,12 +32,25 @@ describe("The Knights' Grounds and the Scholar's Tower (MCP)", () => {
     expect(await player.status('/zones/grounds/enter')).toBe(403)
   })
 
-  it('has the Falconer vouch for the player, and the grounds open to a knight who is a falconer', async () => {
+  // Chapter two first, as in aviary.integration.ts: the Falconer's vouch, then the owl's letter.
+  it('has the Falconer vouch for the player, and still refuses the grounds to a falconer who is no keyholder', async () => {
     const vouched = await player.send('POST', '/zones/keep/falconer')
 
     expect(vouched.body).toContain(`"granted":"${GROUPS.falconers}"`)
     await player.refreshed(/"falconers"/)
+    expect(await player.status('/zones/grounds/enter')).toBe(403)
+  })
+
+  it("has the owl's letter make the player a keyholder, and the grounds open to everything the Eyrie asks", async () => {
+    const delivered = field((await player.perch(call('deliver_letter'))).body, 'outcome.text')
+
+    expect(delivered).toContain(`"granted": "${GROUPS.keyholders}"`)
+    await player.refreshed(/"keyholders"/)
     expect(await player.gateUntilOpen('/zones/grounds/enter')).toBe(200)
+  })
+
+  it("has the Champion's Gate refuse a keyholder who is no swordsman", async () => {
+    expect(await player.status('/zones/champion/enter')).toBe(403)
   })
 
   // The tower's route admits any knight; what the owl is shown is up to the tower, by the groups in its token.
@@ -65,6 +78,10 @@ describe("The Knights' Grounds and the Scholar's Tower (MCP)", () => {
 
     expect(field(listed, '0.frontmatter.name')).toBe(SWORDSMAN_SKILL)
     expect(field(listed, '0.uri')).toBe(SWORDSMAN_URI)
+  })
+
+  it("opens the Champion's Gate to a swordsman who has everything both chapters earn", async () => {
+    expect(await player.gateUntilOpen('/zones/champion/enter')).toBe(200)
   })
 
   it('gets the skill with its entry and digest', async () => {
