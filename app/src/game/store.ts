@@ -141,6 +141,7 @@ export interface Controls {
   readonly dir: Dir | null
   readonly interact: number
   readonly attack: number
+  readonly spin: number
 }
 
 export interface QuestState {
@@ -267,7 +268,7 @@ let state: QuestState = {
   progress: loadProgress(),
   stage: questActor.getSnapshot().value,
   defeated: questActor.getSnapshot().context.defeated,
-  controls: { dir: null, interact: 0, attack: 0 },
+  controls: { dir: null, interact: 0, attack: 0, spin: 0 },
   inputResumesAt: 0,
   menuOpen: false,
   signIn: null,
@@ -615,7 +616,7 @@ export const quest = {
     update(noted({ log: [{ ...entry, id: nextId++, at }, ...state.log].slice(0, 40) }))
   },
 
-  press: (control: 'interact' | 'attack') =>
+  press: (control: 'interact' | 'attack' | 'spin') =>
     update({ controls: { ...state.controls, [control]: state.controls[control] + 1 } }),
   hold: (dir: Dir | null) => update({ controls: { ...state.controls, dir } }),
 }

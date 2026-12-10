@@ -328,6 +328,8 @@ export interface World {
   readonly npcs: readonly Npc[]
   /** Bot slimes roam the fields on foot. */
   readonly bots: readonly Point[]
+  /** Armoured slimes roam the Knights' Grounds. Only a spin hurts them. */
+  readonly armoured: readonly Point[]
   /** Phish, dressed as the Oracle, wait outside town to offer a sign-in that isn't his. */
   readonly phish: readonly Point[]
   readonly rocks: readonly Point[]
@@ -357,10 +359,13 @@ export type Region =
   | 'The Eyrie'
   | "The Knights' Grounds"
 
+/** Whether a tile lies inside the Knights' Grounds, west of their wall. */
+export const inGrounds = (point: Point) => point.y > KEEP_WALL && point.x < GROUNDS_WALL
+
 export function regionAt(point: Point): Region {
   if (inHouse(point) || same(point, HOUSE.door)) return 'Your House'
 
-  if (point.y > KEEP_WALL && point.x < GROUNDS_WALL) return "The Knights' Grounds"
+  if (inGrounds(point)) return "The Knights' Grounds"
 
   if (point.y > EYRIE_WALL) return 'The Eyrie'
 
@@ -758,6 +763,12 @@ export function buildWorld(): World {
       { x: 12, y: 14 },
       { x: 5, y: 16 },
       { x: 13, y: 6 },
+    ],
+    armoured: [
+      { x: 12, y: 34 },
+      { x: 13, y: 38 },
+      { x: 11, y: 40 },
+      { x: 6, y: 43 },
     ],
     phish: [
       { x: 7, y: 4 },

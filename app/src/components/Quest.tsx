@@ -11,6 +11,7 @@ import {
 import { probe } from '../game/access.ts'
 import { endSession, settleRestart, startOver, wasRestarted } from '../game/restart.ts'
 import { SHEETS } from '../game/sheets.ts'
+import { SPIN_KEY } from '../game/spin.ts'
 import { ChapterTwoEnd, FalconersErrand, Perch } from './Aviary.tsx'
 import { Deed } from './Deed.tsx'
 import { Celebration } from './Celebration.tsx'
@@ -459,6 +460,7 @@ function useBoard() {
 function Kingdom() {
   const wide = useMedia(SIDE_BY_SIDE)
   const touch = useTouchControls()
+  const spinUnlocked = useQuest((s) => s.spinUnlocked)
   const { slot, board } = useBoard()
 
   useEffect(() => {
@@ -506,7 +508,8 @@ function Kingdom() {
             <TouchControls />
           ) : (
             <p className="m-0 text-[0.85rem] text-muted [grid-area:hint]">
-              Move: arrow keys or W A S D · Talk and read: E or Enter · Sword: Space or J · Menu: Esc
+              Move: arrow keys or W A S D · Talk and read: E or Enter · Sword: Space or J
+              {spinUnlocked && ` · Spin: ${SPIN_KEY.label}`} · Menu: Esc
               {!wide && ' · Journal: I'}
             </p>
           )}
@@ -1338,13 +1341,27 @@ const tap = (action: () => void) => () => {
 }
 
 function TouchControls() {
+  const spinUnlocked = useQuest((s) => s.spinUnlocked)
+
   return (
     <>
       <DPad />
       <div
-        className="flex items-center justify-end gap-3.5 self-center [grid-area:actions]"
+        className={`flex items-center justify-end gap-3.5 self-center [grid-area:actions] ${spinUnlocked ? 'max-w-[9.5rem] flex-wrap justify-self-end' : ''}`}
         aria-label="Actions"
       >
+        {spinUnlocked && (
+          // Its own row above A and B, so the buttons' column stays two buttons wide beside the game.
+          <div className="flex basis-full justify-end">
+            <button
+              type="button"
+              className={`${actionButton} border-sun`}
+              onPointerDown={tap(() => quest.press('spin'))}
+            >
+              C<small className="font-body text-[0.6rem]">Spin</small>
+            </button>
+          </div>
+        )}
         <button
           type="button"
           className={`${actionButton} border-neon`}

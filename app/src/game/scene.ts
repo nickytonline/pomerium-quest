@@ -9,6 +9,16 @@ import { houseStage, type HouseStage } from './house-machine.ts'
 import { mochisOwlFound, owlAtLeast, owlStage } from './owl-machine.ts'
 import { catchOwl, readAviarySign, visitCage, visitPerch } from './owl-story.ts'
 import { drillDummy } from './skills-story.ts'
+import {
+  SPIN_COOLDOWN_MS,
+  SPIN_KEY,
+  SPIN_MS,
+  canSpin,
+  spinDamage,
+  spinTiles,
+  swordDamage,
+  turnsAside,
+} from './spin.ts'
 import { OWL_TOOLS } from './owl.ts'
 import { CAGE_FLIGHT_MS, FLIGHT_MS, type PerchPhase } from './perch.ts'
 import {
@@ -56,6 +66,7 @@ import {
   WALKABLE,
   isFountain,
   buildWorld,
+  inGrounds,
   inHouse,
   goesToBed,
   nearestBed,
@@ -91,7 +102,7 @@ const DIR_KEYS: Record<Dir, readonly string[]> = {
   right: ['RIGHT', 'D'],
 }
 
-type Action = Dir | 'interact' | 'attack'
+type Action = Dir | 'interact' | 'attack' | 'spin'
 
 const KEY_ACTIONS = new Map<string, Action>([
   ['ArrowUp', 'up'],
@@ -106,6 +117,7 @@ const KEY_ACTIONS = new Map<string, Action>([
   ['Enter', 'interact'],
   ['Space', 'attack'],
   ['KeyJ', 'attack'],
+  [SPIN_KEY.code, 'spin'],
 ])
 
 const DIRS: readonly Dir[] = ['down', 'up', 'right', 'left']
@@ -291,8 +303,15 @@ const NEW_LOAF_MS = 90_000
 const CRUMB_FRAMES = 5
 
 /** Each kind's first frame in items.png (two frames each), hit points and name. */
-const MONSTER: Record<MonsterKind, { readonly frame: number; readonly hp: number; readonly name: string }> = {
+/** Chapter three's armoured slime is the bot slime in steel grey. It isn't a chapter-one kind, so it never counts for the Captain. */
+type MonsterType = MonsterKind | 'armoured'
+
+const MONSTER: Record<
+  MonsterType,
+  { readonly frame: number; readonly hp: number; readonly name: string; readonly tint?: number }
+> = {
   bot: { frame: 3, hp: 2, name: 'Bot slime' },
+  armoured: { frame: 3, hp: 3, name: 'Armoured slime', tint: 0x8fa3b8 },
 }
 
 /**
@@ -331,9 +350,9 @@ interface Fish {
 }
 
 interface Monster {
-  readonly kind: MonsterKind
-  /** Field monsters roam the fields; one Pomerium let into the player's house stays inside it. */
-  home: 'fields' | 'house'
+  readonly kind: MonsterType
+  /** Field monsters roam the fields, armoured ones the Knights' Grounds; one Pomerium let into the player's house stays inside it. */
+  home: 'fields' | 'grounds' | 'house'
   readonly sprite: Phaser.GameObjects.Sprite
   x: number
   y: number
@@ -472,7 +491,10 @@ export class KingdomScene extends Phaser.Scene {
   private fish: Fish[] = []
   private phish: Phish[] = []
   private shake: Phaser.Time.TimerEvent | undefined
-  private seen = { interact: 0, attack: 0 }
+  private seen = { interact: 0, attack: 0, spin: 0 }
+
+  /** The scene's clock time from which the next spin is allowed. */
+  private spinReadyAt = 0
 
   /** While the dog sleeps in a bed: where, the night's dimming and the Zs above them. */
   private sleepers: { bed: Point; zs: Phaser.GameObjects.Text[] } | undefined
@@ -480,6 +502,7 @@ export class KingdomScene extends Phaser.Scene {
   /** The night's dimming, while the game waits for Pomerium to hear of new claims. */
   private nightDim: Phaser.GameObjects.Rectangle | undefined
   private pending = new Set<Action>()
+  private lastArmourHint = 0
   private lastRockHint = 0
   /** The Oracle, appearing beside the player to sign them in again with new claims. */
   private visitingOracle: Phaser.GameObjects.Sprite | undefined
@@ -533,7 +556,7 @@ export class KingdomScene extends Phaser.Scene {
     this.pos = { x: progress.x, y: progress.y }
     this.previous = this.pos
     this.dir = progress.dir
-    this.seen = { interact: controls.interact, attack: controls.attack }
+    this.seen = { interact: controls.interact, attack: controls.attack, spin: controls.spin }
 
     for (const rock of progress.brokenRocks) {
       const [x = 0, y = 0] = rock.split(',').map(Number)
@@ -591,10 +614,13 @@ export class KingdomScene extends Phaser.Scene {
         repeat: -1,
       })
 
-    const spawn = (kind: MonsterKind) => (spot: Point) => ({
+    const spawn = (kind: MonsterType) => (spot: Point) => ({
       kind,
-      sprite: this.add.sprite(center(spot.x), center(spot.y), 'items', MONSTER[kind].frame).play(kind),
-      home: 'fields' as const,
+      sprite: this.add
+        .sprite(center(spot.x), center(spot.y), 'items', MONSTER[kind].frame)
+        .play(kind)
+        .setTint(MONSTER[kind].tint ?? 0xffffff),
+      home: kind === 'armoured' ? ('grounds' as const) : ('fields' as const),
       x: spot.x,
       y: spot.y,
       hp: MONSTER[kind].hp,
@@ -603,7 +629,7 @@ export class KingdomScene extends Phaser.Scene {
       held: false,
     })
 
-    this.monsters = this.world.bots.map(spawn('bot'))
+    this.monsters = [...this.world.bots.map(spawn('bot')), ...this.world.armoured.map(spawn('armoured'))]
 
     this.phish = this.world.phish.flatMap((spot, index) =>
       progress.phishTurnedAway.includes(index)
@@ -1098,8 +1124,9 @@ export class KingdomScene extends Phaser.Scene {
     this.pending = new Set()
     const interact = pending.has('interact') || controls.interact > this.seen.interact
     const attack = pending.has('attack') || controls.attack > this.seen.attack
+    const spin = pending.has('spin') || controls.spin > this.seen.spin
     const tapped = DIRS.find((dir) => pending.has(dir))
-    this.seen = { interact: controls.interact, attack: controls.attack }
+    this.seen = { interact: controls.interact, attack: controls.attack, spin: controls.spin }
     this.syncOracle()
     this.syncNight()
 
@@ -1122,6 +1149,8 @@ export class KingdomScene extends Phaser.Scene {
 
       return
     }
+
+    if (spin && this.trySpin(time)) return
 
     if (attack) {
       this.swing()
@@ -1752,7 +1781,8 @@ export class KingdomScene extends Phaser.Scene {
     const monster = this.monsters.find((candidate) => same(candidate, target))
 
     if (monster) {
-      this.hitMonster(monster, hasSteel() ? 2 : 1)
+      if (turnsAside(monster.kind === 'armoured', false)) this.turnAside(monster)
+      else this.hitMonster(monster, swordDamage(hasSteel()))
 
       return
     }
@@ -1786,6 +1816,73 @@ export class KingdomScene extends Phaser.Scene {
     this.shatterRock(target)
     quest.progress({ brokenRocks: [...quest.get().progress.brokenRocks, keyOf(target)] })
     quest.toast('The steel sword splits the rock.', 'info')
+  }
+
+  /** Starts a spin if the player may: the skill learned, the steel sword in hand and the last spin long past. */
+  private trySpin(time: number) {
+    const unlocked = quest.get().spinUnlocked
+
+    if (!canSpin({ unlocked, steel: hasSteel(), now: time, readyAt: this.spinReadyAt })) return false
+    this.spin(time)
+
+    return true
+  }
+
+  /** The sword sweeps a full circle and strikes every foe on the eight tiles around the player. */
+  private spin(time: number) {
+    const sword = this.sword
+
+    if (!sword) return
+    this.spinReadyAt = time + SPIN_COOLDOWN_MS
+    this.mode.send({ type: 'SWING' })
+    sfx('spin')
+    this.tweens.killTweensOf(sword)
+    const centerX = center(this.pos.x)
+    const centerY = center(this.pos.y)
+
+    if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+      sword
+        .setFrame(ITEM.swordSteel)
+        .setOrigin(0.5, SWORD_GRIP)
+        .setAngle(0)
+        .setPosition(centerX, centerY)
+        .setDepth(11)
+        .setVisible(true)
+      this.tweens.add({
+        targets: sword,
+        angle: 360,
+        duration: SPIN_MS,
+        onComplete: () => sword.setVisible(false),
+      })
+    } else {
+      // No sweep: the blade stands out on all four sides for a moment instead.
+      for (const dir of DIRS) {
+        const step = STEP[dir]
+
+        const blade = this.add
+          .image(centerX + step.x * 11, centerY + step.y * 11, 'items', ITEM.swordSteel)
+          .setAngle(SWORD_ANGLE[dir])
+          .setDepth(11)
+
+        this.time.delayedCall(SPIN_MS, () => blade.destroy())
+      }
+    }
+
+    const reach = spinTiles(this.pos)
+
+    for (const monster of this.monsters.filter((candidate) => reach.some((tile) => same(tile, candidate))))
+      this.hitMonster(monster, spinDamage(true), false)
+  }
+
+  /** The armour turns a plain blow aside: a clang, and the slime isn't hurt. */
+  private turnAside(monster: Monster) {
+    sfx('clang')
+    monster.sprite.setTint(0xffffff)
+    this.time.delayedCall(80, () => monster.sprite.setTint(MONSTER[monster.kind].tint ?? 0xffffff))
+
+    if (performance.now() - this.lastArmourHint < 3000) return
+    this.lastArmourHint = performance.now()
+    quest.toast('Clang. The sword glances off the armoured slime. A spin might get through.', 'info')
   }
 
   /** A sword lands on a practice dummy: it rocks back for a moment, when the player has motion on, and the drill counts. */
@@ -2944,14 +3041,16 @@ export class KingdomScene extends Phaser.Scene {
     quest.toast('A cracked rock blocks the way. A stronger sword might break it.', 'info')
   }
 
-  private hitMonster(monster: Monster, damage: number) {
+  /** A blow takes hit points off; a sword's knocks the monster back a tile, a spin's doesn't (it hits from every side). */
+  private hitMonster(monster: Monster, damage: number, knockback = true) {
     monster.hp -= damage
     buzz(15)
     sfx(monster.hp > 0 ? 'slimeHit' : 'slimePop')
     monster.sprite.setTint(0xffffff)
-    this.time.delayedCall(120, () => monster.sprite.clearTint())
+    this.time.delayedCall(120, () => monster.sprite.setTint(MONSTER[monster.kind].tint ?? 0xffffff))
 
     if (monster.hp > 0) {
+      if (!knockback) return
       const back = { x: monster.x + STEP[this.dir].x, y: monster.y + STEP[this.dir].y }
 
       if (this.monsterCanEnter(monster, back)) this.moveMonster(monster, back)
@@ -2974,6 +3073,13 @@ export class KingdomScene extends Phaser.Scene {
       return
     }
 
+    // The armoured slimes are chapter three's: they never count toward the Captain's quota.
+    if (monster.kind === 'armoured') {
+      quest.toast('Armoured slime defeated.', 'info')
+
+      return
+    }
+
     quest.send({ type: 'MONSTER_DEFEATED', kind: monster.kind })
     const count = Math.min(defeated()[monster.kind], KNIGHT_QUOTA)
     quest.toast(
@@ -2982,9 +3088,15 @@ export class KingdomScene extends Phaser.Scene {
     )
   }
 
-  /** Bot slimes walk the fields and stay out of the water; one let into the house stays inside. */
+  /** Bot slimes walk the fields and stay out of the water; one let into the house stays inside. Armoured ones keep to the grounds. */
   private monsterCanEnter(monster: Monster, p: Point) {
-    const area = monster.home === 'house' ? inHouse(p) : inFields(p) && !inHouse(p)
+    const areas = new Map<Monster['home'], boolean>([
+      ['house', inHouse(p)],
+      ['grounds', inGrounds(p)],
+      ['fields', inFields(p) && !inHouse(p)],
+    ])
+
+    const area = areas.get(monster.home)
 
     return area && WALKABLE.has(this.tileAt(p)) && !this.occupied(p) && !same(p, this.pos)
   }
