@@ -19,10 +19,15 @@ export const FALCONER: Visitor = {
 /** What a tool call carries besides the tool's name. Only the scouting errand takes anything. */
 export type OwlArgs = { readonly mochisOwl?: MochisOwlAt | undefined }
 
-/** What the owl is sent to do: list the Aviary's tools, or call one. */
+/**
+ * What the owl is sent to do: list the Aviary's tools, or call one; or, in chapter three, ask the Scribe's
+ * Tower for the roll of skills it may see (`skills/list`), or for one of them by its URI (`skills/get`).
+ */
 export type OwlCall =
   | { readonly method: 'tools/list' }
   | { readonly method: 'tools/call'; readonly tool: OwlTool; readonly args?: OwlArgs | undefined }
+  | { readonly method: 'skills/list' }
+  | { readonly method: 'skills/get'; readonly uri: string }
 
 // Type aliases (not interfaces) so a flight stays assignable to the server's Json response type.
 export type ToolInfo = {

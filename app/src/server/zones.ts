@@ -55,7 +55,7 @@ const readBody =
       ),
     )
 
-/** What the perch sends: list the Aviary's tools, or call one of them. */
+/** What the perch sends: list the Aviary's tools, call one of them, or ask the Scribe's Tower for skills. */
 const OwlRequest = Schema.Union([
   Schema.Struct({ method: Schema.Literal('tools/list') }),
   Schema.Struct({
@@ -65,6 +65,9 @@ const OwlRequest = Schema.Union([
       Schema.Struct({ mochisOwl: Schema.optional(Schema.Literals(Object.values(MOCHIS_OWL))) }),
     ),
   }),
+  // Chapter three: the Scribe's Tower's roll of skills, and one skill from it. The tower decides who sees what.
+  Schema.Struct({ method: Schema.Literal('skills/list') }),
+  Schema.Struct({ method: Schema.Literal('skills/get'), uri: Schema.String }),
 ])
 
 const readKnock = readBody(KnockRequest)
