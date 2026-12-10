@@ -105,6 +105,27 @@ describe('the owl is checked on the player’s behalf, one tool call at a time',
         ),
       ).toBe(false)
   })
+
+  it("opens the grounds like the Eyrie, and the Champion's Gate only to a swordsman as well", () => {
+    const everything = [GROUPS.citizens, GROUPS.knights, GROUPS.scholars, GROUPS.falconers, GROUPS.keyholders]
+    const swordsman = [...everything, GROUPS.swordsmen]
+
+    expect(allowed('grounds', person('k@example.org', everything))).toBe(true)
+    expect(allowed('grounds', person('k@example.org', everything.slice(0, 4)))).toBe(false)
+    expect(allowed('champion', person('k@example.org', everything))).toBe(false)
+    expect(allowed('champion', person('k@example.org', swordsman))).toBe(true)
+
+    for (const missing of swordsman)
+      expect(
+        allowed(
+          'champion',
+          person(
+            'k@example.org',
+            swordsman.filter((group) => group !== missing),
+          ),
+        ),
+      ).toBe(false)
+  })
 })
 
 describe('the game explains the same decision Pomerium makes for every zone', () => {

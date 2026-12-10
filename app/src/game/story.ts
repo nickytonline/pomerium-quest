@@ -96,8 +96,8 @@ function keepRefusal(id: Identity): Refusal {
   }
 }
 
-/** The Eyrie asks for every group in the quest. The keep already checked three; chapter two earns the rest. */
-function eyrieRefusal(id: Identity): Refusal {
+/** What the player still lacks of chapter two's groups: a falconer, and a keyholder. */
+function chapterTwoMissing(id: Identity): string[] {
   const missing: string[] = []
 
   if (!id.groups.includes(GROUPS.falconers))
@@ -118,42 +118,63 @@ function eyrieRefusal(id: Identity): Refusal {
         : "a keyholder (send your owl to the letter's perch, and the Oracle will make you one)",
     )
 
-  // Only someone the keep admits gets this far on foot, so a session that fails here on the keep's three
-  // groups was changed behind the game's back.
-  if (missing.length === 0) missing.push('everything the Royal Keep asks for')
+  return missing
+}
+
+/**
+ * Only someone the keep admits gets this far on foot, so a session that fails with nothing missing from chapter
+ * two failed on the keep's three groups: it was changed behind the game's back.
+ */
+const orTheKeep = (missing: string[]) =>
+  missing.length === 0 ? ['everything the Royal Keep asks for'] : missing
+
+const EYRIE_CHECKS = `claim/groups: ${GROUPS.citizens}, ${GROUPS.knights}, ${GROUPS.scholars}, ${GROUPS.falconers} and ${GROUPS.keyholders}`
+
+/** The Eyrie asks for every group chapter one and chapter two earn. The keep already checked three; chapter two earns the rest. */
+function eyrieRefusal(id: Identity): Refusal {
+  const missing = orTheKeep(chapterTwoMissing(id))
 
   return {
     story: {
       title: 'Not yet, friend',
       text: `The Eyrie's guard reads your papers from top to bottom. "My orders are the longest in the kingdom: everything the keep asks, and a falconer, and a keyholder. Your friend Mochi had all of it, and went in. You still need to be ${missing.join(', and ')}."`,
     },
-    hint: `The Eyrie's one rule has five checks under and: claim/groups: ${GROUPS.citizens}, ${GROUPS.knights}, ${GROUPS.scholars}, ${GROUPS.falconers} and ${GROUPS.keyholders}. Every check must pass; the ✗ lines are the ones your session fails.`,
+    hint: `The Eyrie's one rule has five checks under and: ${EYRIE_CHECKS}. Every check must pass; the ✗ lines are the ones your session fails.`,
   }
 }
 
-/** The Knights' Grounds ask for a knight with an owl: the keep's three checks, and a falconer. */
+/** The Knights' Grounds ask for the same papers as the Eyrie: chapter three is for a knight who has finished chapter two. */
 function groundsRefusal(id: Identity): Refusal {
-  const keepMissing = keepRefusal(id)
-
-  if (
-    !id.groups.includes(GROUPS.citizens) ||
-    !id.groups.includes(GROUPS.knights) ||
-    !id.groups.includes(GROUPS.scholars)
-  )
-    return keepMissing
-
-  const waiting = owlAtLeast('vouched')
+  const missing = orTheKeep(chapterTwoMissing(id))
 
   return {
     story: {
-      title: 'Falconers only, and knights',
-      text: `The grounds' guard looks you over. "My orders: knights who have an owl. Only a falconer's owl counts, and nothing in your papers says falconer. ${
-        waiting
-          ? 'Your papers are out of date: wait through the night, or sign in with the Oracle again.'
-          : 'The Falconer, in the Aviary just back along the road, can vouch for you once you have caught your owl.'
-      }"`,
+      title: 'Chapter two first',
+      text: `The grounds' guard looks you over. "My orders: only those who have been through the Eyrie's road may train here, and that means the same papers the Eyrie asks for. You still need to be ${missing.join(', and ')}."`,
     },
-    hint: `The grounds' one rule has four checks under and: claim/groups: ${GROUPS.citizens}, ${GROUPS.knights}, ${GROUPS.scholars} and ${GROUPS.falconers}. Every check must pass; the ✗ lines are the ones your session fails.`,
+    hint: `The grounds' one rule has five checks under and, the same as the Eyrie's: ${EYRIE_CHECKS}. Every check must pass; the ✗ lines are the ones your session fails.`,
+  }
+}
+
+/** The Champion's Gate asks for everything both chapters earn, and a swordsman. */
+function championRefusal(id: Identity): Refusal {
+  const missing = chapterTwoMissing(id)
+
+  if (!id.groups.includes(GROUPS.swordsmen))
+    missing.push(
+      skillsAtLeast('vouched')
+        ? claimsPending()
+          ? "carrying your swordsman's papers (wait through the night, until your session refreshes)"
+          : "carrying your swordsman's papers (sign in with the Oracle again)"
+        : 'a swordsman (strike the practice dummies, and the Captain in the training yard will vouch for you)',
+    )
+
+  return {
+    story: {
+      title: 'Not yet, champion',
+      text: `The last guard in the kingdom reads your papers line by line. "My orders are the longest of all: everything the Eyrie asks, and a swordsman. You still need to be ${orTheKeep(missing).join(', and ')}."`,
+    },
+    hint: `The Champion's Gate has one rule with six checks under and: ${EYRIE_CHECKS}, and claim/groups: ${GROUPS.swordsmen}. Every check must pass; the ✗ lines are the ones your session fails. It asks for the swordsmen group, not for the spin attack: a skill is only what the Scholar hands over because of a claim.`,
   }
 }
 
@@ -194,6 +215,8 @@ function refusal(zone: Zone, id: Identity): Refusal {
       return eyrieRefusal(id)
     case 'grounds':
       return groundsRefusal(id)
+    case 'champion':
+      return championRefusal(id)
     case 'library':
       return citizensOnly('The library')
     case 'scriptorium':
@@ -220,6 +243,10 @@ const STALE_STORY: Partial<Record<ZoneId, DenyView['story']>> = {
   armory: {
     title: 'Easy there, Sir Eager',
     text: 'The guard squints at your papers. "Knighted this very minute, were you? The ink\'s still wet. Go polish your sword for a bit, then come back."',
+  },
+  champion: {
+    title: 'The oath is still fresh',
+    text: 'The guard holds your papers up to the light. "A swordsman, since just now? The oath is still fresh. Let it dry a minute, then come back."',
   },
   eyrie: {
     title: 'The wax is still warm',

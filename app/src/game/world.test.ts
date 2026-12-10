@@ -155,15 +155,29 @@ describe("the Knights' Grounds", () => {
 
   const gate = world.gates.find((candidate) => candidate.zoneId === 'grounds')
 
-  it('lie behind a gate in the Aviary wall, and are a region of their own', () => {
+  it('lie behind a gate below the Eyrie, and are a region of their own', () => {
     expect(gate).toBeDefined()
-    expect(regionAt({ x: 8, y: 38 })).toBe("The Knights' Grounds")
+    expect(regionAt({ x: 8, y: 57 })).toBe("The Knights' Grounds")
+    expect(regionAt({ x: 28, y: 46 })).toBe('The Eyrie')
     expect(regionAt({ x: 24, y: 33 })).toBe('The Aviary')
     expect(world.tiles[gate?.y ?? 0]?.[gate?.x ?? 0]).toBe(TILE.gateClosed)
+    expect(gate && regionAt({ x: gate.x, y: gate.y - 1 })).toBe('The Eyrie')
+  })
+
+  it("end at the Champion's Gate, the last gate in the map, which the road reaches", () => {
+    const champion = world.gates.find((candidate) => candidate.zoneId === 'champion')
+    const gates = world.gates.map((candidate) => candidate.y)
+
+    expect(champion).toBeDefined()
+    expect(champion?.y).toBe(Math.max(...gates))
+    expect(champion?.exitZoneId).toBe('grounds')
+    expect(world.tiles[champion?.y ?? 0]?.[champion?.x ?? 0]).toBe(TILE.gateClosed)
+    expect(reach({ x: 28, y: 50 }).has(`${champion?.x},${(champion?.y ?? 0) - 1}`)).toBe(true)
+    expect(world.signs.some((sign) => sign.signId === 'champion')).toBe(true)
   })
 
   it('hold five dummies the player can walk up to on every side that is open, and the Captain', () => {
-    const inside = reach({ x: 15, y: 33 })
+    const inside = reach({ x: 28, y: 50 })
 
     expect(world.dummies).toHaveLength(5)
 
@@ -178,7 +192,7 @@ describe("the Knights' Grounds", () => {
   })
 
   it('keep the Scholar and the tower out of reach, behind a wall with no door', () => {
-    const inside = reach({ x: 15, y: 33 })
+    const inside = reach({ x: 28, y: 50 })
     const scholar = world.npcs.find((npc) => npc.npcId === 'scholar')
 
     expect(scholar).toBeDefined()
@@ -191,6 +205,6 @@ describe("the Knights' Grounds", () => {
   })
 
   it('have a bed of their own, so a knight caught out at night sleeps in the grounds', () => {
-    expect(nearestBed(world.tiles, { x: 8, y: 38 }, false)).toContain('barracks')
+    expect(nearestBed(world.tiles, { x: 8, y: 57 }, false)).toContain('barracks')
   })
 })

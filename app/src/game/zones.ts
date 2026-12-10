@@ -51,6 +51,7 @@ export type ZoneId =
   | 'grounds'
   | 'scribe'
   | 'eyrie'
+  | 'champion'
 
 export interface Zone {
   readonly id: ZoneId
@@ -85,6 +86,9 @@ const citizen = inGroup(GROUPS.citizens)
  * Walking into chapter two's grounds asks the same, and so does the owl's perch.
  */
 const keepsRule = all(citizen, inGroup(GROUPS.knights), inGroup(GROUPS.scholars))
+
+/** What the Eyrie asks, and so what finishing chapter two means: the keep's checks, a falconer and a keyholder. */
+const eyriesRule = all(...keepsRule.criteria, inGroup(GROUPS.falconers), inGroup(GROUPS.keyholders))
 
 export const ZONES: readonly Zone[] = [
   { id: 'oracle', name: "Oracle's Temple", prefix: '/zones/oracle', policy: [all(signedIn)] },
@@ -138,14 +142,13 @@ export const ZONES: readonly Zone[] = [
     ],
     mcp: 'server',
   },
-  // Chapter three's Knights' Grounds, a gate in the Aviary's western wall: everything the keep asks, and a
-  // falconer, since chapter three is for a knight who has an owl. The Captain's vouch is a POST to this route,
-  // as the Falconer's is to the keep's.
+  // Chapter three's Knights' Grounds, a gate beyond the Eyrie: chapter two finished, so everything the Eyrie
+  // asks. The Captain's vouch is a POST to this route, as the Falconer's is to the keep's.
   {
     id: 'grounds',
     name: "Knights' Grounds",
     prefix: '/zones/grounds',
-    policy: [all(...keepsRule.criteria, inGroup(GROUPS.falconers))],
+    policy: [eyriesRule],
   },
   // Chapter three's Scholar's Tower is a second MCP server on the Aviary's host, at its own path. Its route
   // admits any knight, since the Captain only sends a knight's owl; which skills the owl is shown is up to
@@ -164,7 +167,15 @@ export const ZONES: readonly Zone[] = [
     id: 'eyrie',
     name: 'The Eyrie',
     prefix: '/zones/eyrie',
-    policy: [all(...keepsRule.criteria, inGroup(GROUPS.falconers), inGroup(GROUPS.keyholders))],
+    policy: [eyriesRule],
+  },
+  // The end of chapter three, and of the quest: everything the Eyrie asks, and a swordsman. It asks for the
+  // claim, not the spin attack: a skill is only what the Scholar hands over because of the claim.
+  {
+    id: 'champion',
+    name: "The Champion's Gate",
+    prefix: '/zones/champion',
+    policy: [all(...eyriesRule.criteria, inGroup(GROUPS.swordsmen))],
   },
 ]
 
