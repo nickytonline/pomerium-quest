@@ -39,29 +39,30 @@ Chapter two, beyond the Royal Keep, is about agents. You catch an owl that runs 
 [MCP](https://www.pomerium.com/docs/capabilities/mcp) (the Model Context Protocol, the way AI agents call
 tools):
 
-| Beyond the keep                                                 | In Pomerium                                                                                                         |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| The owl runs errands for you, and the Aviary offers them        | An agent (an MCP client) calling the tools of an MCP server, which sits behind one route                            |
-| Each perch in the grounds is one errand                         | Each perch is one of the server's tools; sending the owl there is a `tools/call`                                    |
-| The owl has no papers of its own; it carries yours              | The agent acts on your behalf: its token is tied to your session, and each request is checked against the policy    |
-| No wall or gate stands around a perch                           | Policy alone decides whether a tool call is allowed                                                                 |
-| The Aviary turns back the owl of anyone who isn't a falconer    | The route's `allow` rule asks for `claim/groups: falconers`, before any tool is looked at                           |
-| The errand that opens the cage is refused to your owl           | One `deny` rule matches a call to an `open_` tool from anyone whose groups lack `distinguished-falconers`           |
-| The Falconer's owl opens the cage yours couldn't                | The same tool call, made on another user's behalf: the Falconer is a real account in that group, so no deny matches |
-| The owl's letter makes you a keyholder, and the last gate opens | A tool call changes a claim at the IdP; your session sees it once Pomerium refreshes it                             |
-| Mochi's owl flies for Mochi, not for you                        | Another agent acts on another user's behalf, with that user's claims                                                |
+| Beyond the keep                                                    | In Pomerium                                                                                                         |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| The owl runs errands for you, and the Aviary offers them           | An agent (an MCP client) calling the tools of an MCP server, which sits behind one route                            |
+| Each perch in the grounds is one errand                            | Each perch is one of the server's tools; sending the owl there is a `tools/call`                                    |
+| The owl has no papers of its own; it carries yours                 | The agent acts on your behalf: its token is tied to your session, and each request is checked against the policy    |
+| No wall or gate stands around a perch                              | Policy alone decides whether a tool call is allowed                                                                 |
+| The Aviary turns back the owl of anyone who isn't a falconer       | The route's `allow` rule asks for `claim/groups: falconers`, before any tool is looked at                           |
+| The errand that opens the cage is refused to your owl              | One `deny` rule matches a call to an `open_` tool from anyone whose groups lack `distinguished-falconers`           |
+| The Falconer's owl opens the cage yours couldn't                   | The same tool call, made on another user's behalf: the Falconer is a real account in that group, so no deny matches |
+| The owl's letter makes you a keyholder, and the Eyrie's gate opens | A tool call changes a claim at the IdP; your session sees it once Pomerium refreshes it                             |
+| Mochi's owl flies for Mochi, not for you                           | Another agent acts on another user's behalf, with that user's claims                                                |
 
-Chapter three, the Knights' Grounds, is about skills. A skill is written guidance an MCP server hands an agent,
+Chapter three, the Knights' Grounds, lies beyond the Eyrie and is about skills. A skill is written guidance an MCP server hands an agent,
 and which skills the owl is shown depends on who Pomerium says is asking:
 
 | In the grounds                                                 | In Pomerium                                                                                                  |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| The grounds' gate lets in a knight who has an owl              | One route, one `and` rule: the keep's three checks and `claim/groups: falconers`                             |
+| The grounds' gate lets in whoever finished chapter two         | One route, one `and` rule: the Eyrie's five checks, from the keep's three to `falconers` and `keyholders`    |
 | Strike five practice dummies and the Captain vouches for you   | The Oracle adds you to `swordsmen`: a claim about who you are, not yet something you can do                  |
 | The owl comes back from the Scholar's Tower empty-handed       | The session still holds the old claims, so the server's roll for that token is empty: a refresh, again       |
 | The Scholar shows your owl the swordsman's deed, and only that | The server filters skills by the `groups` claim in the JWT Pomerium signed: the claim is authorization       |
 | The Captain checks the deed's seal, and you break it           | The roll lists a SHA-256 digest; the host checks the fetched text against it before trusting the skill       |
 | The perch shows what the owl carried and what came back        | The JSON-RPC request, Pomerium's answer (a JSON-RPC error when it refuses), and how the policy was evaluated |
+| The Champion's Gate lets in a swordsman who earned everything  | One route, one `and` rule, six checks: the Eyrie's five and `claim/groups: swordsmen`, not the spin attack   |
 
 ## How the game works
 
@@ -82,7 +83,7 @@ asks Pomerium whether to let you through, so what you can reach depends on who t
 | <img src="docs/images/legend/falconer.png" width="48" alt="">    | **The Falconer**     | Waits beyond the Royal Keep. Catch your owl and they have the Oracle add you to `falconers`. A real account too: `falconer@game.localhost.pomerium.io` |
 | <img src="docs/images/legend/owl.png" width="48" alt="">         | **Your owl**         | An agent: it flies on your behalf and carries your papers. You have to catch it first                                                                  |
 | <img src="docs/images/legend/perch.png" width="48" alt="">       | **A perch**          | One of the Aviary's tools. Send the owl to it, and it shows what Pomerium answered                                                                     |
-| <img src="docs/images/legend/mochi.png" width="48" alt="">       | **Mochi**            | Your friend, waiting behind the last gate. They lost their owl on the way                                                                              |
+| <img src="docs/images/legend/mochi.png" width="48" alt="">       | **Mochi**            | Your friend, waiting in the Eyrie. They lost their owl on the way                                                                                      |
 | <img src="docs/images/legend/mochis-owl.png" width="48" alt="">  | **Mochi's owl**      | Another agent, shut in a cage in the Aviary's grounds. It flies on Mochi's behalf                                                                      |
 | <img src="docs/images/legend/cage.png" width="48" alt="">        | **The cage**         | Where Mochi's owl is kept. The `open_cage` tool unlocks it, and the Aviary's policy refuses that tool to every owl but a distinguished falconer's      |
 | <img src="docs/images/legend/keeper.png" width="48" alt="">      | **The keeper**       | Holds the key to the cage, and opens it only for the owl of a distinguished falconer                                                                   |
@@ -199,8 +200,8 @@ your shoulder.
 The first time, Pomerium turns the owl back: the Aviary only lets in a falconer's owl. Tell the Falconer,
 who has the Oracle make you a falconer. After that four errands run, and one is refused to your owl: a
 rule keeps every errand whose name starts with `open_` for the owl of a distinguished falconer. One errand
-carries a letter to the Oracle, who makes you a keyholder. The last gate, the Eyrie's, asks for every group
-in the quest.
+carries a letter to the Oracle, who makes you a keyholder. The Eyrie's gate, the last in chapter two, asks for
+every group the first two chapters earn.
 
 Your friend Mochi is waiting behind that gate, and has lost their owl. A keeper found it straying and shut
 it in a cage in the south-east corner of the grounds. The cage opens for one errand, `open_cage`, and your
@@ -210,12 +211,12 @@ Oracle, so that is a real tool call made on someone else's behalf, and the game 
 decisions side by side. Mochi's owl flies out of the cage and rides with you.
 
 The Eyrie's gate checks your claims, not what you carry, so it lets you in either way, but Mochi will ask
-after the owl. Handing it back ends the game, with fireworks.
+after the owl. Handing it back ends chapter two. The road goes on, through a gate below the Eyrie, to chapter three.
 
 ### Learn a skill
 
-Chapter three is for a knight who has an owl. Past a gate on the Aviary's west side lie the Knights' Grounds
-(the gate asks for the keep's three groups and `falconers`). The Captain runs a training yard there: walk up
+Chapter three comes after chapter two. Past a gate below the Eyrie lie the Knights' Grounds (the gate asks
+for the Eyrie's five groups: the keep's three, `falconers` and `keyholders`). The Captain runs a training yard there: walk up
 to a practice dummy and press Space or J (or tap B) to strike it, five times. Then the Captain has the
 Oracle add you to `swordsmen`, and says so aloud.
 
@@ -228,6 +229,10 @@ second MCP server on the Aviary's host, at `/library`, with a route and policy o
 seal and the spin attack is yours: press K (or tap C) to sweep your sword all the way around you,
 striking every foe on the eight tiles beside you. A spin takes a moment to recover from, needs the steel sword
 and is the only thing that hurts the armoured slimes roaming the grounds; a plain blow glances off their armour.
+
+At the far end of the grounds stands the Champion's Gate, the last in the kingdom. Like the keep and the Eyrie it
+has one rule and every check must pass: everything the Eyrie asks, and `swordsmen`. It asks for the claim, not for
+the spin attack. Go through and the game ends, with fireworks.
 
 ### Bring your own agent
 
@@ -372,6 +377,8 @@ flowchart LR
       home["/zones/home/{id}/ · the rules each player wrote"]
       perch["/zones/perch/* · MCP client · the keep's rule"]
       eyrie["/zones/eyrie/* · the keep's rule, falconers and keyholders"]
+      grounds["/zones/grounds/* · the Eyrie's rule"]
+      champion["/zones/champion/* · the Eyrie's rule, and swordsmen"]
       aviary["aviary.localhost.pomerium.io · MCP server · claim/groups: falconers, deny mcp_tool starts_with open_ unless a distinguished falconer"]
       shell["/* game shell · public"]
       idpRoute["oracle.localhost.pomerium.io"]
@@ -385,7 +392,7 @@ flowchart LR
 
   browser --> pomerium
   oracleRoute & fields & town & guild & armory & scriptorium & library & keep & builder & home & shell --> quest
-  perch & eyrie --> quest
+  perch & eyrie & grounds & champion --> quest
   aviary --> mcp
   quest -. "the owl's MCP requests, with the player's token" .-> pomerium
   mcp -- "adds you to keyholders" --> keycloak
@@ -526,7 +533,7 @@ Progress lives in four [XState](https://stately.ai/docs/xstate) statecharts, sav
 | [`quest-machine.ts`](app/src/game/quest-machine.ts)   | Chapter one: anonymous → newcomer → invited → granted → citizen → proven → knighted → knight → armed                 |
 | [`house-machine.ts`](app/src/game/house-machine.ts)   | Your house: one stage per letter on the desk, solved by real visits                                                  |
 | [`player-machine.ts`](app/src/game/player-machine.ts) | The dog: walking, waiting on a gate, swinging, and a moment's safety after a hit                                     |
-| [`owl-machine.ts`](app/src/game/owl-machine.ts)       | Chapter two: afar → arrived → seeking → fledged → turned → vouched → falconer → entrusted → keyholder → triumphant   |
+| [`owl-machine.ts`](app/src/game/owl-machine.ts)       | Chapter two: afar → arrived → seeking → fledged → turned → vouched → falconer → entrusted → keyholder → reunited     |
 | [`skills-machine.ts`](app/src/game/skills-machine.ts) | Chapter three: afar → arrived → drilling → vouched → swordsman → deedBrought → spinning                              |
 | [`night-machine.ts`](app/src/game/night-machine.ts)   | The night while a session refreshes: day → dusk → dark (awake or asleep), the morning letter, and the Oracle's visit |
 

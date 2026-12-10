@@ -43,13 +43,20 @@ Each job has its own messenger. The Captain does the in-person parts, the owl go
 the Scholar holds the lessons. An owl fetching something for a player in the same room would be silly, so the
 server is somewhere the player can't just walk to.
 
+- **The Knights' Grounds** lie beyond the Eyrie, chapter two's last gate, so chapter three comes after chapter
+  two and the player is a knight with an owl, a keyholder and Mochi's friend. The grounds' gate asks what the
+  Eyrie asks (the keep's checks, falconers and keyholders). The yard, the barracks and the tower are inside.
+- **The Champion's Gate** closes the grounds at their far end and ends the quest, as the keep and the Eyrie end
+  their chapters: one rule, every check must pass. It asks for everything both chapters earn, and swordsmen.
+  It asks for the claim, not the spin attack, so the gate and the skill stay separate. Passing it plays the
+  celebration. Chapter two's reunion with Mochi no longer ends the quest.
 - **The Knights' Guild** is chapter one's: the Captain runs it and knights the player. It stays as it is.
 - **The training yard** is new. It has practice dummies for the drills, and the Captain is here. When a drill
   is done the Captain vouches in person and the Oracle adds the player to the skill's group (as in chapter
   one). The Captain says it aloud: "You are a swordsman now." That is the claim: it changes who the player
   is, not yet what they can do.
 - **The Scholar's Tower** is new, and it is the skills server, the second MCP route. It stands in the Knights'
-  Grounds, far from the yard. The Scholar, a person who writes every deed (not the `scholars` group, and not a Pomerium claim), keeps it. The tower's door is
+  Grounds, far from the yard, at the end of the road. The Scholar, a person who writes every deed (not the `scholars` group, and not a Pomerium claim), keeps it. The tower's door is
   the Pomerium route, and the Scholar reads out only the deeds the owl's token allows.
 - **The Captain dispatches the owl:** "I'll send your owl to the Scholar." The player doesn't operate a perch.
   The owl flies to the tower, where it asks for the roll (`skills/list`) and then for one deed
