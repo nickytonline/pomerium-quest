@@ -102,6 +102,7 @@ asks Pomerium whether to let you through, so what you can reach depends on who t
 | Move             | The arrow keys, or the W, A, S and D keys | The direction pad  |
 | Talk and read    | E or Enter, facing someone or something   | A (Talk)           |
 | Swing a sword    | Space or J                                | B (Sword)          |
+| Spin your sword  | K (once you learn the spin attack)        | C (Spin)           |
 | Open the menu    | Esc                                       | The Menu button    |
 | Open the journal | I (in a narrow window)                    | The Journal button |
 
@@ -223,8 +224,10 @@ behind a wall with no door. The owl asks the Scholar for the roll of deeds (`ski
 swordsman's deed (`skills/get`, and a read of its file). A session that still holds the old claims gets an
 empty roll: wait out the night, as in chapter one, and send the owl again. When the deed comes back the
 Captain checks its seal, a SHA-256 digest from the roll, and you read it and break the seal. The tower is a
-second MCP server on the Aviary's host, at `/library`, with a route and policy of its own. This step ends at
-the seal: the spin attack itself comes next.
+second MCP server on the Aviary's host, at `/library`, with a route and policy of its own. Break the
+seal and the spin attack is yours: press K (or tap C) to sweep your sword all the way around you,
+striking every foe on the eight tiles beside you. A spin takes a moment to recover from, needs the steel sword
+and is the only thing that hurts the armoured slimes roaming the grounds; a plain blow glances off their armour.
 
 ### Bring your own agent
 
@@ -304,7 +307,7 @@ Windows browser. (It may also run in Git Bash, but that hasn't been tried.)
 ### Then
 
 Open **https://game.localhost.pomerium.io**. Move with the arrow keys or the W, A, S and D keys, talk with E or Enter,
-swing with Space or J, and press Esc for the menu (save, restart, quit to title, and turn music or sound effects on and off). `*.localhost.pomerium.io` resolves to `127.0.0.1`, so you
+swing with Space or J (and spin with K once you learn how), and press Esc for the menu (save, restart, quit to title, and turn music or sound effects on and off). `*.localhost.pomerium.io` resolves to `127.0.0.1`, so you
 don't need to edit `/etc/hosts`. mkcert creates a locally trusted certificate, and may ask for your
 password the first time.
 

@@ -16,8 +16,8 @@ swordsman may use the spin attack.
 You need the steel sword. The wooden one is too light to spin.
 
 1. Stand where foes are close around you.
-2. Press the spin key. You turn on the spot with your sword held out.
+2. Press the K key, or tap the C button on a touch screen. You turn on the spot with your sword held out.
 3. Every foe within reach of the blade is struck at once, from every side.
 
 After a spin you need a moment to catch your breath, so choose when to use it. It is best when you are
-surrounded.
+surrounded. Armoured slimes turn a plain sword blow aside, but a spin gets through.

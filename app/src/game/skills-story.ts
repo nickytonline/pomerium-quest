@@ -10,6 +10,7 @@ import { rollOf, sealMatches, swordsmanDeed } from './skills.ts'
 import { sfx } from './sound.ts'
 import { quest, type DeedView } from './store.ts'
 import { attempt, learn, oracleArrives, who } from './story.ts'
+import { SPIN_KEY } from './spin.ts'
 import { zoneById } from './zones.ts'
 
 /** How many strikes the Captain still wants to see, in words. */
@@ -334,7 +335,7 @@ export function breakSeal() {
       },
       {
         who: 'Captain',
-        text: 'That is all I can teach you today. Come back to the yard whenever you want to practice.',
+        text: `Now the spin. With the steel sword in hand, press ${SPIN_KEY.name} (or tap C on a touch screen) and your blade sweeps all the way around you, striking every foe on the tiles beside you. It leaves you short of breath for a moment, so choose when. The armoured slimes that roam these grounds turn a plain blow aside. Only a spin gets through. Come back to the yard whenever you want to practice.`,
       },
     ],
     () => {

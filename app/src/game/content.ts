@@ -1,4 +1,5 @@
 // Everything the characters say, what the signs show and what each lesson links to.
+import { SPIN_KEY } from './spin.ts'
 import type { Knocker } from './house.ts'
 import type { LetterStage } from './house-machine.ts'
 import type { ZoneId } from './zones.ts'
@@ -208,7 +209,7 @@ export const BOOKS: Page[] = [
 export const INTRO: Page[] = [
   {
     who: 'Pomerium Quest',
-    text: 'Move with the arrow keys, or with the W, A, S and D keys (W up, A left, S down, D right). Press E or Enter to talk and read. Press Space or J to swing your sword. If the keys stop working, click the game.',
+    text: `Move with the arrow keys, or with the W, A, S and D keys (W up, A left, S down, D right). Press E or Enter to talk and read. Press Space or J to swing your sword. A knight who learns the spin attack can also press ${SPIN_KEY.name} to spin it. If the keys stop working, click the game.`,
   },
   {
     who: 'Pomerium Quest',
