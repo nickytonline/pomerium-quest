@@ -488,6 +488,8 @@ export class KingdomScene extends Phaser.Scene {
   /** How far the Falconer's owl's errand had got when the scene last looked. */
   private cagePhase: 'out' | 'opening' | 'back' | 'done' | null = null
   private monsters: Monster[] = []
+  /** The armoured slimes appear once the spin is learned; see spawnArmoured. */
+  private armouredSpawned = false
   private fish: Fish[] = []
   private phish: Phish[] = []
   private shake: Phaser.Time.TimerEvent | undefined
@@ -614,22 +616,12 @@ export class KingdomScene extends Phaser.Scene {
         repeat: -1,
       })
 
-    const spawn = (kind: MonsterType) => (spot: Point) => ({
-      kind,
-      sprite: this.add
-        .sprite(center(spot.x), center(spot.y), 'items', MONSTER[kind].frame)
-        .play(kind)
-        .setTint(MONSTER[kind].tint ?? 0xffffff),
-      home: kind === 'armoured' ? ('grounds' as const) : ('fields' as const),
-      x: spot.x,
-      y: spot.y,
-      hp: MONSTER[kind].hp,
-      nextMoveAt: 0,
-      moving: false,
-      held: false,
-    })
+    this.monsters = this.world.bots.map((spot) => this.spawnMonster('bot', spot))
 
-    this.monsters = [...this.world.bots.map(spawn('bot')), ...this.world.armoured.map(spawn('armoured'))]
+    // The armoured slimes wait for the spin, since a plain sword can't hurt them: a knight who hasn't learned it
+    // must never meet one while training.
+    this.armouredSpawned = false
+    this.spawnArmoured()
 
     this.phish = this.world.phish.flatMap((spot, index) =>
       progress.phishTurnedAway.includes(index)
@@ -3117,7 +3109,34 @@ export class KingdomScene extends Phaser.Scene {
   }
 
   /** Each monster drifts at random, or heads for the player when near; stepping into the player bites. */
+  /** One monster on a tile: the bot slimes of the fields or an armoured slime of the grounds. */
+  private spawnMonster(kind: MonsterType, spot: Point): Monster {
+    return {
+      kind,
+      sprite: this.add
+        .sprite(center(spot.x), center(spot.y), 'items', MONSTER[kind].frame)
+        .play(kind)
+        .setTint(MONSTER[kind].tint ?? 0xffffff),
+      home: kind === 'armoured' ? ('grounds' as const) : ('fields' as const),
+      x: spot.x,
+      y: spot.y,
+      hp: MONSTER[kind].hp,
+      nextMoveAt: 0,
+      moving: false,
+      held: false,
+    }
+  }
+
+  /** Puts the armoured slimes in the grounds, once, when the player has learned the spin that can hurt them. */
+  private spawnArmoured() {
+    if (this.armouredSpawned || !quest.get().spinUnlocked) return
+    this.armouredSpawned = true
+    this.monsters.push(...this.world.armoured.map((spot) => this.spawnMonster('armoured', spot)))
+  }
+
   private updateMonsters(time: number) {
+    this.spawnArmoured()
+
     for (const monster of this.monsters) {
       if (monster.held || monster.moving || time < monster.nextMoveAt) continue
       monster.nextMoveAt = time + 600 + Math.random() * 700
