@@ -13,13 +13,13 @@ import { zoneById } from '../game/zones.ts'
 import { PolicyLines } from './PolicyLines.tsx'
 import { TabPane, TabbedScreen, switchTab, tabHint } from './TabbedScreen.tsx'
 
-const smallButton =
+export const smallButton =
   'rounded border-2 border-panel-edge bg-panel px-2.5 py-1 font-display text-[0.85rem] text-ink hover:border-sun disabled:opacity-50'
 
-const overlay = 'absolute inset-0 flex items-center justify-center bg-[rgb(10_7_22/0.9)] p-3.5'
+export const overlay = 'absolute inset-0 flex items-center justify-center bg-[rgb(10_7_22/0.9)] p-3.5'
 
-const paperCode = 'm-0 overflow-x-auto rounded bg-paper-tint px-3 py-2.5 text-[0.8rem] leading-[1.45]'
-const paperLabel = 'm-0 text-[0.72rem] tracking-[0.08em] text-paper-muted uppercase'
+export const paperCode = 'm-0 overflow-x-auto rounded bg-paper-tint px-3 py-2.5 text-[0.8rem] leading-[1.45]'
+export const paperLabel = 'm-0 text-[0.72rem] tracking-[0.08em] text-paper-muted uppercase'
 
 /** What the perch's Pomerium tab links to. */
 const PERCH_DOCS: readonly LessonId[] = ['mcpServer', 'mcpIdentity', 'mcpTool']

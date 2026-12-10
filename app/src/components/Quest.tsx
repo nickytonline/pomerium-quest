@@ -12,6 +12,7 @@ import { probe } from '../game/access.ts'
 import { endSession, settleRestart, startOver, wasRestarted } from '../game/restart.ts'
 import { SHEETS } from '../game/sheets.ts'
 import { ChapterTwoEnd, FalconersErrand, Perch } from './Aviary.tsx'
+import { Deed } from './Deed.tsx'
 import { Celebration } from './Celebration.tsx'
 import { HouseEditor } from './House.tsx'
 import { Phished } from './Phished.tsx'
@@ -179,7 +180,7 @@ function useDialogKeys() {
       const { celebrating, deny, dialog, finale, houseEditor, journalOpen, menuOpen, phished, signIn } =
         quest.get()
 
-      const { chapterTwoDone, falconersErrand, perch } = quest.get()
+      const { chapterTwoDone, deed, falconersErrand, perch } = quest.get()
 
       // The celebration and phished screens, the house's desk, and chapter two's ending handle their own keys.
       // So does the owl's perch, unless a dialog, a refusal or a sign-in is in front of it.
@@ -189,6 +190,9 @@ function useDialogKeys() {
       const overlaid = menuOpen || journalOpen
 
       if (perch && !overlaid && !dialog && !deny && !signIn) return
+
+      // So does the deed from the Scholar's Tower.
+      if (deed && !overlaid && !dialog && !deny && !signIn) return
 
       // So does the Falconer's errand panel once it's open, so Escape leaves it without also opening the menu.
       if (
@@ -492,6 +496,7 @@ function Kingdom() {
               <DialogBox />
               <Perch />
               <FalconersErrand />
+              <Deed />
               <DenyScreen />
               <HouseEditor />
               {!touch && <PauseMenu />}
@@ -521,6 +526,9 @@ function Kingdom() {
 /** Chapter two starts on the far side of the Royal Keep. */
 function ChapterTitle() {
   const beyondKeep = useQuest((s) => s.owlStage !== 'afar')
+  const inGrounds = useQuest((s) => s.region === "The Knights' Grounds")
+
+  if (inGrounds) return 'Chapter three · Skills over MCP'
 
   return beyondKeep ? 'Chapter two · Agents and MCP' : 'Chapter one · Identity and access'
 }
