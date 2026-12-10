@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import {
   ALWAYS_AWAKE,
+  MAP_HEIGHT,
+  MAP_WIDTH,
+  WALKABLE,
+  regionAt,
   BEDS,
   NPC_BEDS,
   PLAYER_TERRAIN,
@@ -58,12 +62,16 @@ describe("the keepers' beds", () => {
 })
 
 describe('who goes to bed at night', () => {
-  it("is everyone but the Oracle and the cage's keeper, who stay awake like a guard", () => {
+  it("is everyone but the Oracle, the cage's keeper and the Scholar, who stay awake like a guard", () => {
     const { npcs } = buildWorld()
 
-    expect([...ALWAYS_AWAKE]).toEqual(['oracle', 'keeper'])
-    expect(npcs.filter((npc) => !goesToBed(npc.npcId)).map((npc) => npc.npcId)).toEqual(['oracle', 'keeper'])
-    expect(npcs.filter((npc) => goesToBed(npc.npcId))).toHaveLength(npcs.length - 2)
+    expect([...ALWAYS_AWAKE]).toEqual(['oracle', 'keeper', 'scholar'])
+    expect(npcs.filter((npc) => !goesToBed(npc.npcId)).map((npc) => npc.npcId)).toEqual([
+      'oracle',
+      'keeper',
+      'scholar',
+    ])
+    expect(npcs.filter((npc) => goesToBed(npc.npcId))).toHaveLength(npcs.length - 3)
   })
 
   it('gives nobody who stays awake a bed', () => {
@@ -115,5 +123,74 @@ describe("the sage's house", () => {
     )
 
     expect(sealed).toEqual([])
+  })
+})
+
+describe("the Knights' Grounds", () => {
+  const world = buildWorld()
+
+  /** Every walkable tile the player can reach from `from` without a gate, as keys. */
+  const reach = (from: { x: number; y: number }) => {
+    const seen = new Set([`${from.x},${from.y}`])
+    const queue = [from]
+
+    for (const at of queue) {
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const) {
+        const to = { x: at.x + dx, y: at.y + dy }
+        const tile = world.tiles[to.y]?.[to.x]
+
+        if (tile === undefined || !WALKABLE.has(tile) || seen.has(`${to.x},${to.y}`)) continue
+        seen.add(`${to.x},${to.y}`)
+        queue.push(to)
+      }
+    }
+
+    return seen
+  }
+
+  const gate = world.gates.find((candidate) => candidate.zoneId === 'grounds')
+
+  it('lie behind a gate in the Aviary wall, and are a region of their own', () => {
+    expect(gate).toBeDefined()
+    expect(regionAt({ x: 8, y: 38 })).toBe("The Knights' Grounds")
+    expect(regionAt({ x: 24, y: 33 })).toBe('The Aviary')
+    expect(world.tiles[gate?.y ?? 0]?.[gate?.x ?? 0]).toBe(TILE.gateClosed)
+  })
+
+  it('hold five dummies the player can walk up to on every side that is open, and the Captain', () => {
+    const inside = reach({ x: 15, y: 33 })
+
+    expect(world.dummies).toHaveLength(5)
+
+    for (const dummy of world.dummies) {
+      expect(world.tiles[dummy.y]?.[dummy.x]).toBe(TILE.dummy)
+      expect(inside.has(`${dummy.x},${dummy.y - 1}`) || inside.has(`${dummy.x - 1},${dummy.y}`)).toBe(true)
+    }
+
+    const captain = world.npcs.find((npc) => npc.npcId === 'yardCaptain')
+
+    expect(captain && inside.has(`${captain.x - 1},${captain.y}`)).toBe(true)
+  })
+
+  it('keep the Scholar and the tower out of reach, behind a wall with no door', () => {
+    const inside = reach({ x: 15, y: 33 })
+    const scholar = world.npcs.find((npc) => npc.npcId === 'scholar')
+
+    expect(scholar).toBeDefined()
+
+    for (let y = 0; y < MAP_HEIGHT; y++)
+      for (let x = 0; x < MAP_WIDTH; x++)
+        if (world.tiles[y]?.[x] === TILE.tower) expect(inside.has(`${x},${y}`)).toBe(false)
+
+    for (const dx of [-1, 1, 0]) expect(inside.has(`${(scholar?.x ?? 0) + dx},${scholar?.y}`)).toBe(false)
+  })
+
+  it('have a bed of their own, so a knight caught out at night sleeps in the grounds', () => {
+    expect(nearestBed(world.tiles, { x: 8, y: 38 }, false)).toContain('barracks')
   })
 })

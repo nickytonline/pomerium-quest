@@ -48,6 +48,7 @@ export type ZoneId =
   | 'builder'
   | 'perch'
   | 'aviary'
+  | 'grounds'
   | 'scribe'
   | 'eyrie'
 
@@ -137,12 +138,21 @@ export const ZONES: readonly Zone[] = [
     ],
     mcp: 'server',
   },
-  // Chapter three's Scribe's Tower is a second MCP server on the Aviary's host, at its own path. Its route
+  // Chapter three's Knights' Grounds, a gate in the Aviary's western wall: everything the keep asks, and a
+  // falconer, since chapter three is for a knight who has an owl. The Captain's vouch is a POST to this route,
+  // as the Falconer's is to the keep's.
+  {
+    id: 'grounds',
+    name: "Knights' Grounds",
+    prefix: '/zones/grounds',
+    policy: [all(...keepsRule.criteria, inGroup(GROUPS.falconers))],
+  },
+  // Chapter three's Scholar's Tower is a second MCP server on the Aviary's host, at its own path. Its route
   // admits any knight, since the Captain only sends a knight's owl; which skills the owl is shown is up to
   // the server, by the groups in its token.
   {
     id: 'scribe',
-    name: "The Scribe's Tower",
+    name: "The Scholar's Tower",
     host: AVIARY_HOST,
     sharesHost: true,
     prefix: TOWER_PATH,

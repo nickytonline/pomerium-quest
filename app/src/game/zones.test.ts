@@ -26,6 +26,7 @@ describe('citizens', () => {
       'builder',
       'keep',
       'perch',
+      'grounds',
       'scribe',
       'eyrie',
     ])

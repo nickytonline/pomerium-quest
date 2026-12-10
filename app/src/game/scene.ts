@@ -8,6 +8,7 @@ import { KNIGHT_QUOTA, defeated, hasSteel, type MonsterKind } from './quest-mach
 import { houseStage, type HouseStage } from './house-machine.ts'
 import { mochisOwlFound, owlAtLeast, owlStage } from './owl-machine.ts'
 import { catchOwl, readAviarySign, visitCage, visitPerch } from './owl-story.ts'
+import { drillDummy } from './skills-story.ts'
 import { OWL_TOOLS } from './owl.ts'
 import { CAGE_FLIGHT_MS, FLIGHT_MS, type PerchPhase } from './perch.ts'
 import {
@@ -1765,6 +1766,12 @@ export class KingdomScene extends Phaser.Scene {
       return
     }
 
+    if (this.tileAt(target) === TILE.dummy) {
+      this.strikeDummy(target)
+
+      return
+    }
+
     if (this.tileAt(target) !== TILE.rock) return
 
     if (!hasSteel()) {
@@ -1779,6 +1786,16 @@ export class KingdomScene extends Phaser.Scene {
     this.shatterRock(target)
     quest.progress({ brokenRocks: [...quest.get().progress.brokenRocks, keyOf(target)] })
     quest.toast('The steel sword splits the rock.', 'info')
+  }
+
+  /** A sword lands on a practice dummy: it rocks back for a moment, when the player has motion on, and the drill counts. */
+  private strikeDummy(target: Point) {
+    sfx('thud')
+    drillDummy()
+
+    if (!matchMedia('(prefers-reduced-motion: no-preference)').matches) return
+    this.setTile(target, TILE.dummyHit)
+    this.time.delayedCall(160, () => this.setTile(target, TILE.dummy))
   }
 
   /** Night falls while the store says so, and fades back to day once the session carries the new claims. */

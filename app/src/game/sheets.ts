@@ -2,8 +2,8 @@
 export const SHEETS = {
   dog: '/assets/dog.png?v=0be57c5f01',
   items: '/assets/items.png?v=e2b24c09e2',
-  npcs: '/assets/npcs.png?v=b437919ff6',
-  tiles: '/assets/tiles.png?v=b13ca0284a',
+  npcs: '/assets/npcs.png?v=8281ca55af',
+  tiles: '/assets/tiles.png?v=2d229a6a27',
   splash: '/assets/splash.png?v=40d2470162',
 } as const
 

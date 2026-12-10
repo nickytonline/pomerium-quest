@@ -21,6 +21,8 @@ import { VISITORS, type VisitorId } from './house.ts'
 import { addDeed, citizenshipPages } from './house-story.ts'
 import { owlAtLeast, owlStage } from './owl-machine.ts'
 import { falconer, friend, keeper } from './owl-story.ts'
+import { skillsAtLeast } from './skills-machine.ts'
+import { captainOfTheYard, scholar } from './skills-story.ts'
 import { DAWN_MS, MIN_NIGHT_MS, startNightActor, type Sleeper } from './night-machine.ts'
 import { aviaryOrigin } from './owl.ts'
 import { KNIGHT_QUOTA, hasSteel, isAtLeast, stage, type QuestStage } from './quest-machine.ts'
@@ -129,6 +131,32 @@ function eyrieRefusal(id: Identity): Refusal {
   }
 }
 
+/** The Knights' Grounds ask for a knight with an owl: the keep's three checks, and a falconer. */
+function groundsRefusal(id: Identity): Refusal {
+  const keepMissing = keepRefusal(id)
+
+  if (
+    !id.groups.includes(GROUPS.citizens) ||
+    !id.groups.includes(GROUPS.knights) ||
+    !id.groups.includes(GROUPS.scholars)
+  )
+    return keepMissing
+
+  const waiting = owlAtLeast('vouched')
+
+  return {
+    story: {
+      title: 'Falconers only, and knights',
+      text: `The grounds' guard looks you over. "My orders: knights who have an owl. Only a falconer's owl counts, and nothing in your papers says falconer. ${
+        waiting
+          ? 'Your papers are out of date: wait through the night, or sign in with the Oracle again.'
+          : 'The Falconer, in the Aviary just back along the road, can vouch for you once you have caught your owl.'
+      }"`,
+    },
+    hint: `The grounds' one rule has four checks under and: claim/groups: ${GROUPS.citizens}, ${GROUPS.knights}, ${GROUPS.scholars} and ${GROUPS.falconers}. Every check must pass; the ✗ lines are the ones your session fails.`,
+  }
+}
+
 /**
  * Why a guard refused, told twice: as the kingdom sees it, and as Pomerium decided it. In the kingdom the
  * policy is the guard's orders and the session is the papers the player carries.
@@ -164,6 +192,8 @@ function refusal(zone: Zone, id: Identity): Refusal {
       return keepRefusal(id)
     case 'eyrie':
       return eyrieRefusal(id)
+    case 'grounds':
+      return groundsRefusal(id)
     case 'library':
       return citizensOnly('The library')
     case 'scriptorium':
@@ -325,6 +355,12 @@ export async function enterGate(
 
   // The quest's last gate. The ending waits inside, with the friend who got here first.
   if (zone.id === 'eyrie') learn('allOf')
+
+  // Chapter three begins at its gate: the machine only moves on once the player is in the grounds.
+  if (zone.id === 'grounds') {
+    learn('allOf')
+    quest.sendSkills({ type: 'GROUNDS_ENTERED' })
+  }
 
   // The keep's doors open with a fanfare once; after that it's the way through to chapter two.
   if (zone.id === 'keep' && owlStage() === 'afar') {
@@ -498,6 +534,8 @@ function vouchedGroups() {
   if (owlAtLeast('vouched')) vouched.push(GROUPS.falconers)
 
   if (owlAtLeast('entrusted')) vouched.push(GROUPS.keyholders)
+
+  if (skillsAtLeast('vouched')) vouched.push(GROUPS.swordsmen)
 
   return vouched
 }
@@ -955,6 +993,8 @@ const SCRIPTS: Record<NpcId, () => void> = {
   falconer,
   keeper,
   friend,
+  yardCaptain: captainOfTheYard,
+  scholar,
 }
 
 const LIBRARIAN_INTRO: Page[] = [

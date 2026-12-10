@@ -534,10 +534,10 @@ function afterRefusal(tool: OwlTool, id: Identity) {
   turnedBack(tool, id)
 }
 
-const flies = () => matchMedia('(prefers-reduced-motion: no-preference)').matches
+export const flies = () => matchMedia('(prefers-reduced-motion: no-preference)').matches
 
 /** Waits out a part of the owl's flight, for players who have motion on; with it off the owl doesn't fly. */
-const watch = (ms: number) =>
+export const watch = (ms: number) =>
   flies() ? new Promise<void>((resolve) => setTimeout(resolve, ms)) : Promise.resolve()
 
 /**

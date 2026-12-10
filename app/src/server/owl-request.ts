@@ -7,6 +7,7 @@ const PATHS: Record<OwlCall['method'], string> = {
   'tools/call': MCP_PATH,
   'skills/list': TOWER_PATH,
   'skills/get': TOWER_PATH,
+  'resources/read': TOWER_PATH,
 }
 
 /** The endpoint path and the JSON-RPC message the owl carries for one call. */
@@ -20,6 +21,7 @@ export function owlTarget(call: OwlCall) {
         rpc: { ...base, params: { name: call.tool, arguments: call.args ?? {} } },
       }
     case 'skills/get':
+    case 'resources/read':
       return { path: PATHS[call.method], rpc: { ...base, params: { uri: call.uri } } }
     case 'skills/list':
       return { path: PATHS[call.method], rpc: { ...base, params: {} } }

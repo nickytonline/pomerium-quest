@@ -30,6 +30,8 @@ const Rpc = Schema.Struct({
       // The Skills extension's answers: the roll of skills the caller may see, or one skill.
       skills: Schema.optional(Schema.Array(Schema.Unknown)),
       skill: Schema.optional(Schema.Unknown),
+      // A resource read: the text of one file, such as a skill's SKILL.md.
+      contents: Schema.optional(Schema.Array(Schema.Struct({ text: Schema.optional(Schema.String) }))),
     }),
   ),
   error: Schema.optional(
@@ -78,6 +80,14 @@ export function read(status: number, message: string, url: string): OwlOutcome {
   const skills = result?.skills ?? result?.skill
 
   if (skills !== undefined) return { kind: 'result', text: JSON.stringify(skills, null, 2), failed: false }
+
+  // A resource's text is handed back as it is, so the game can check it against the digest it was promised.
+  if (result?.contents)
+    return {
+      kind: 'result',
+      text: result.contents.flatMap((part) => (part.text ? [part.text] : [])).join('\n'),
+      failed: false,
+    }
 
   const text = (result?.content ?? []).flatMap((part) => (part.text ? [part.text] : [])).join('\n')
 

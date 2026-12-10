@@ -20,6 +20,10 @@ describe('the owl’s requests', () => {
       path: TOWER_PATH,
       rpc: { method: 'skills/get', params: { uri: 'skill://swordsman/SKILL.md' } },
     })
+    expect(owlTarget({ method: 'resources/read', uri: 'skill://swordsman/SKILL.md' })).toMatchObject({
+      path: TOWER_PATH,
+      rpc: { method: 'resources/read', params: { uri: 'skill://swordsman/SKILL.md' } },
+    })
   })
 })
 
@@ -37,6 +41,18 @@ describe('what the owl reads back', () => {
     ).toMatchObject({
       kind: 'result',
       text: expect.stringContaining('skill://a/SKILL.md'),
+    })
+  })
+
+  it('hands back a skill file’s text untouched, so its digest can be checked', () => {
+    const text = '---\nname: swordsman\n---\n\nLet it be known.\n'
+
+    expect(
+      read(200, JSON.stringify({ result: { contents: [{ uri: 'skill://a/SKILL.md', text }] } }), url),
+    ).toEqual({
+      kind: 'result',
+      text,
+      failed: false,
     })
   })
 

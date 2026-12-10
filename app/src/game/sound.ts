@@ -36,6 +36,7 @@ export type Effect =
   | 'denied'
   | 'dialogNext'
   | 'smash'
+  | 'thud'
   | 'doorOpen'
   | 'doorClose'
   | 'munch'
@@ -622,6 +623,11 @@ const EFFECTS: Record<Effect, (mix: Mixer, out: AudioNode, at: number) => void> 
   clang: (_mix, out, at) => {
     tone(out, at, { wave: 'square', freq: 1180, dur: 0.25, peak: 0.05 })
     tone(out, at, { wave: 'triangle', freq: 1770, dur: 0.3, peak: 0.12 })
+  },
+  // A sword landing on a stuffed practice dummy: a dull knock, with none of the rock's ring.
+  thud: (mix, out, at) => {
+    hiss(mix, out, at, { filter: 'lowpass', freq: 900, to: 200, dur: 0.12, peak: 0.35 })
+    tone(out, at, { wave: 'sine', freq: 150, to: 70, dur: 0.14, peak: 0.4 })
   },
   smash: (mix, out, at) => {
     hiss(mix, out, at, { filter: 'lowpass', freq: 2400, to: 250, dur: 0.32, peak: 0.7 })

@@ -68,6 +68,8 @@ const OwlRequest = Schema.Union([
   // Chapter three: the Scribe's Tower's roll of skills, and one skill from it. The tower decides who sees what.
   Schema.Struct({ method: Schema.Literal('skills/list') }),
   Schema.Struct({ method: Schema.Literal('skills/get'), uri: Schema.String }),
+  // A skill's roll entry only describes it: its text, the SKILL.md, is a resource the owl reads by its URI.
+  Schema.Struct({ method: Schema.Literal('resources/read'), uri: Schema.String }),
 ])
 
 const readKnock = readBody(KnockRequest)
@@ -217,6 +219,15 @@ export const handleZone = (request: Request, splat: string) =>
         yield* oracle.grant(player.email, GROUPS.falconers)
 
         return json(200, { granted: GROUPS.falconers, refreshRequired: true, verifiedBy })
+      }
+
+      // The Captain writes to the Oracle, like the Falconer, once a knight has finished the yard's drills. Only
+      // those the grounds' gate admits reach the Captain, so the grounds' route carries the letter.
+      case 'POST grounds/swordsman': {
+        const oracle = yield* OracleAdmin
+        yield* oracle.grant(player.email, GROUPS.swordsmen)
+
+        return json(200, { granted: GROUPS.swordsmen, refreshRequired: true, verifiedBy })
       }
 
       // The owl flies to the Aviary. Pomerium decides there whether it gets in, and what it may do.

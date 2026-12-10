@@ -28,6 +28,8 @@ export type OwlCall =
   | { readonly method: 'tools/call'; readonly tool: OwlTool; readonly args?: OwlArgs | undefined }
   | { readonly method: 'skills/list' }
   | { readonly method: 'skills/get'; readonly uri: string }
+  /** The text of a skill's file, such as its SKILL.md: what the roll's digest is checked against. */
+  | { readonly method: 'resources/read'; readonly uri: string }
 
 // Type aliases (not interfaces) so a flight stays assignable to the server's Json response type.
 export type ToolInfo = {
