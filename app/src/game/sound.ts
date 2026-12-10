@@ -17,6 +17,7 @@ export interface SoundState extends SoundSettings {
 export type Effect =
   | 'swing'
   | 'swingSteel'
+  | 'spin'
   | 'slimeHit'
   | 'slimePop'
   | 'bite'
@@ -410,6 +411,12 @@ const EFFECTS: Record<Effect, (mix: Mixer, out: AudioNode, at: number) => void> 
   swingSteel: (mix, out, at) => {
     hiss(mix, out, at, { filter: 'bandpass', freq: 3600, to: 900, q: 1.6, dur: 0.15, peak: 0.55 })
     tone(out, at + 0.02, { wave: 'sine', freq: 2640, dur: 0.18, peak: 0.04 })
+  },
+  // A whoosh that rises as the blade comes round and falls away, with a thin ring of steel under it.
+  spin: (mix, out, at) => {
+    hiss(mix, out, at, { filter: 'bandpass', freq: 700, to: 4200, q: 1.4, dur: 0.12, peak: 0.5 })
+    hiss(mix, out, at + 0.1, { filter: 'bandpass', freq: 4200, to: 600, q: 1.4, dur: 0.14, peak: 0.45 })
+    tone(out, at + 0.02, { wave: 'sine', freq: 1760, to: 2640, dur: 0.2, peak: 0.04 })
   },
   slimeHit: (mix, out, at) => {
     hiss(mix, out, at, { filter: 'lowpass', freq: 1400, dur: 0.06, peak: 0.7 })
