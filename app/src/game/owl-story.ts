@@ -84,7 +84,7 @@ const ADVICE: Record<
     `Your papers say falconer, so the Aviary lets your owl in. Try every perch. One errand opens a cage, and that one is refused to your owl, which is worth seeing. Another matters most: the owl carries my letter to the Oracle, who makes you a keyholder. The Eyrie's gate asks for that.${mochisOwlHint()}`,
   keyholder: () =>
     `Your papers say keyholder. The Eyrie's gate is at the south end of the road. Its guard asks for everything you've earned, in both chapters. Mochi is inside.${mochisOwlFound() ? '' : " Mochi will ask after their owl, and it's still lost somewhere in these grounds."}`,
-  triumphant: () =>
+  reunited: () =>
     "Same owl, same perches, all along. What changed was what your papers said when the owl got there. That's all Pomerium ever checks.",
 }
 
@@ -420,7 +420,7 @@ export function leavePerch() {
 
 /** Where Mochi's owl is by now: still in its cage, riding with the player, or back with Mochi. */
 const mochisOwlAt = (): MochisOwlAt => {
-  if (owlStage() === 'triumphant') return MOCHIS_OWL.home
+  if (owlStage() === 'reunited') return MOCHIS_OWL.home
 
   return mochisOwlFound() ? MOCHIS_OWL.carried : MOCHIS_OWL.lost
 }
@@ -747,13 +747,13 @@ const SAME_GATE: Page = {
   links: [link('every'), link('allOf')],
 }
 
-/** Mochi, the friend who went ahead: bringing them their owl ends the quest. */
+/** Mochi, the friend who went ahead: bringing them their owl ends chapter two. */
 export function friend() {
-  if (owlStage() === 'triumphant') {
+  if (owlStage() === 'reunited') {
     quest.say([
       {
         who: 'Mochi',
-        text: 'Still here! Go on, have a look around the kingdom. No gate in it is closed to you now, and every one of them will still check.',
+        text: "Still here! The road goes on, through the gate behind me, to the Knights' Grounds. Past those, I hear, is the last gate in the kingdom. Every gate will still check you.",
       },
     ])
 
@@ -782,7 +782,10 @@ export function friend() {
         text: 'Thank you for finding it. It flies on my behalf, the way your owl flies on yours: the same Aviary and the same policy, each of us checked by our own papers.',
         links: [link('mcpIdentity')],
       },
-      { who: 'Mochi', text: 'Come on. The whole kingdom wants to celebrate.' },
+      {
+        who: 'Mochi',
+        text: "Come on. The road goes on, through the gate behind me, to the Knights' Grounds. That is where a knight with an owl learns the rest.",
+      },
     ],
     () => {
       quest.sendOwl({ type: 'REUNITED' })

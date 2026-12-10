@@ -203,7 +203,7 @@ export interface QuestState {
   readonly spinUnlocked: boolean
   /** What the owl brought from the Scholar's Tower, until the player has read it. Pauses the game. */
   readonly deed: DeedView | null
-  /** The player brought Mochi their owl in the Eyrie: chapter two, and the quest, are complete. */
+  /** The player brought Mochi their owl in the Eyrie: chapter two is complete, and the way on opens. */
   readonly chapterTwoDone: boolean
 }
 
@@ -485,8 +485,9 @@ export const quest = {
   },
   closeFalconersErrand: () => update({ falconersErrand: null, inputResumesAt: performance.now() + 200 }),
   openChapterTwoEnd: () => update({ chapterTwoDone: true, menuOpen: false, journalOpen: false }),
-  /** Chapter two's ending is the quest's: it leads straight on to the celebration. */
-  closeChapterTwoEnd: () => update({ chapterTwoDone: false, celebrating: true }),
+  closeChapterTwoEnd: () => update({ chapterTwoDone: false, inputResumesAt: performance.now() + 200 }),
+  /** The Champion's Gate opens: the end of all three chapters. */
+  openCelebration: () => update({ celebrating: true, menuOpen: false, journalOpen: false }),
   setHouse: (house: HouseState | null) => update({ house }),
   openHouseEditor: () => update({ houseEditor: true, menuOpen: false, journalOpen: false }),
   closeHouseEditor: () => update({ houseEditor: false, inputResumesAt: performance.now() + 200 }),

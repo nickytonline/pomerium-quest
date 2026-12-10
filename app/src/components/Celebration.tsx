@@ -267,7 +267,7 @@ function CastList({ hidden = false }: { readonly hidden?: boolean }) {
   )
 }
 
-/** The final screen, after the player finds their friend at the end of chapter two. */
+/** The final screen, after the player passes the Champion's Gate, at the end of chapter three. */
 export function Celebration() {
   const open = useQuest((s) => s.celebrating)
   const defeated = useQuest((s) => s.defeated)
@@ -320,8 +320,9 @@ function CelebrationScreen({ stats }: { readonly stats: string }) {
             The kingdom is secure!
           </h2>
           <p className="m-0 max-w-[48ch] text-muted">
-            Every guard checked you, every time, and checked your owl on every errand it ran. You made it all
-            the way to the Eyrie, and brought Mochi their owl.
+            Every guard checked you, every time, and checked your owl on every errand it ran. You came through
+            all three chapters as a citizen, a knight, a scholar, a falconer, a keyholder and a swordsman, and
+            brought Mochi their owl.
           </p>
           <p className="m-0 font-display text-[0.9rem] text-lime">{stats}</p>
         </div>

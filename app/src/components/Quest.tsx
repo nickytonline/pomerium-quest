@@ -54,7 +54,7 @@ const OWL_LABEL: Record<OwlStage, string> = {
   falconer: 'Falconer',
   entrusted: 'Keyholder (stale claims)',
   keyholder: 'Keyholder',
-  triumphant: 'Hero of the kingdom',
+  reunited: 'Mochi’s friend',
 }
 
 const TOAST_TONE: Record<'allow' | 'deny' | 'info', string> = {

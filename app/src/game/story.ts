@@ -380,8 +380,15 @@ export async function enterGate(
 
   if (zone.id === 'armory' || zone.id === 'library') learn('jwt')
 
-  // The quest's last gate. The ending waits inside, with the friend who got here first.
+  // Chapter two's last gate: Mochi waits inside, and the road goes on to chapter three.
   if (zone.id === 'eyrie') learn('allOf')
+
+  // The quest's last gate: passing it is the ending.
+  if (zone.id === 'champion') {
+    learn('allOf')
+    sfx('victory')
+    quest.openCelebration()
+  }
 
   // Chapter three begins at its gate: the machine only moves on once the player is in the grounds.
   if (zone.id === 'grounds') {

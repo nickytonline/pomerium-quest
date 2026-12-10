@@ -378,7 +378,7 @@ const closeEnd = () => quest.closeChapterTwoEnd()
 const endButton =
   'motion-safe:animate-blink rounded border-3 border-night-deep bg-lime px-[18px] py-2.5 font-display text-[1.05rem] text-night-deep shadow-[4px_4px_0_var(--color-night-deep)]'
 
-/** The player brought Mochi their owl in the Eyrie: chapter two is done, and so is the quest. */
+/** The player brought Mochi their owl in the Eyrie: chapter two is done, and a way on opens. */
 export function ChapterTwoEnd() {
   const open = useQuest((s) => s.chapterTwoDone)
   const dialog = useQuest((s) => s.dialog)
@@ -407,7 +407,7 @@ export function ChapterTwoEnd() {
       actions={
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <button className={endButton} type="button" onClick={closeEnd} autoFocus>
-            On to the celebration ▸
+            Onward ▸
           </button>
           <p className={`${tabHint} text-muted`}>Esc to go on</p>
         </div>
@@ -417,8 +417,8 @@ export function ChapterTwoEnd() {
         Chapter two complete
       </h2>
       <p className="m-0">
-        You found Mochi in the Eyrie, behind the last gate in the kingdom, and brought their owl home. You
-        walked in yourself, but your owl did the work that got you here:
+        You found Mochi in the Eyrie, behind chapter two's last gate, and brought their owl home. You walked
+        in yourself, but your owl did the work that got you here:
       </p>
       <ul className="m-0 grid list-none gap-1.5 p-0">
         {ERRANDS.map(({ what, how }) => (
@@ -448,7 +448,7 @@ export function ChapterTwoEnd() {
       actions={
         <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
           <button className={endButton} type="button" onClick={closeEnd}>
-            On to the celebration ▸
+            Onward ▸
           </button>
           <p className={`${tabHint} text-paper-muted`}>Esc to go on</p>
         </div>

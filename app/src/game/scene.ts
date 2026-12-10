@@ -681,7 +681,7 @@ export class KingdomScene extends Phaser.Scene {
       .setDepth(13)
     this.falconersOwl = this.add.image(0, 0, 'items', ITEM.owl).setDepth(14).setVisible(false)
     this.perchOwl()
-    // A game saved beside Mochi, or after the quest's end, starts with their owl already back with them.
+    // A game saved beside Mochi, or after chapter two's end, starts with their owl already back with them.
     this.homeMochisOwl({ fly: false })
 
     this.cameras.main.setBounds(0, 0, MAP_WIDTH * T, MAP_HEIGHT * T)
@@ -754,7 +754,7 @@ export class KingdomScene extends Phaser.Scene {
 
     const away = Math.max(Math.abs(mochi.x - this.pos.x), Math.abs(mochi.y - this.pos.y))
 
-    if (away > MOCHIS_OWL_REACH && owlStage() !== 'triumphant') return
+    if (away > MOCHIS_OWL_REACH && owlStage() !== 'reunited') return
 
     const seat = { x: center(mochi.x) + MOCHIS_OWL_SEAT.x, y: center(mochi.y) + MOCHIS_OWL_SEAT.y }
 
