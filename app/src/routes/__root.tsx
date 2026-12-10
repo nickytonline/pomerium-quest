@@ -6,8 +6,14 @@ import { getAviaryOrigin } from '../server/origins'
 import appCss from '../styles.css?url'
 
 export const Route = createRootRoute({
-  // Runs on the server for the first page and in the browser after: the UI reads the origin from owl.ts.
-  loader: async () => setAviaryOrigin(await getAviaryOrigin()),
+  // Runs on the server for the first page and in the browser after. The browser never reruns it for the page it
+  // hydrates, so it hands the origin back as loader data for RootComponent to set there too.
+  loader: async () => {
+    const origin = await getAviaryOrigin()
+    setAviaryOrigin(origin)
+
+    return origin
+  },
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
@@ -27,8 +33,15 @@ export const Route = createRootRoute({
     ],
   }),
   shellComponent: RootDocument,
-  component: Outlet,
+  component: RootComponent,
 })
+
+/** Sets the origin the UI reads from owl.ts before any child renders, on the server and in the browser alike. */
+function RootComponent() {
+  setAviaryOrigin(Route.useLoaderData())
+
+  return <Outlet />
+}
 
 function RootDocument({ children }: { readonly children: ReactNode }) {
   return (
