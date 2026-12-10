@@ -40,7 +40,7 @@ The owl is still the client: `app/src/server/perch.ts` already sends the request
 ## Places and people
 
 Each job has its own messenger. The Captain does the in-person parts, the owl goes where distance matters, and
-the Scribe holds the lessons. An owl fetching something for a player in the same room would be silly, so the
+the Scholar holds the lessons. An owl fetching something for a player in the same room would be silly, so the
 server is somewhere the player can't just walk to.
 
 - **The Knights' Guild** is chapter one's: the Captain runs it and knights the player. It stays as it is.
@@ -48,16 +48,16 @@ server is somewhere the player can't just walk to.
   is done the Captain vouches in person and the Oracle adds the player to the skill's group (as in chapter
   one). The Captain says it aloud: "You are a swordsman now." That is the claim: it changes who the player
   is, not yet what they can do.
-- **The Scribe's Tower** is new, and it is the skills server, the second MCP route. It stands in the Knights'
-  Grounds, far from the yard. The old Scribe who writes every deed in town is its keeper. The tower's door is
-  the Pomerium route, and the Scribe reads out only the deeds the owl's token allows.
-- **The Captain dispatches the owl:** "I'll send your owl to the Scribe." The player doesn't operate a perch.
+- **The Scholar's Tower** is new, and it is the skills server, the second MCP route. It stands in the Knights'
+  Grounds, far from the yard. The Scholar, a person who writes every deed (not the `scholars` group, and not a Pomerium claim), keeps it. The tower's door is
+  the Pomerium route, and the Scholar reads out only the deeds the owl's token allows.
+- **The Captain dispatches the owl:** "I'll send your owl to the Scholar." The player doesn't operate a perch.
   The owl flies to the tower, where it asks for the roll (`skills/list`) and then for one deed
   (`skills/get`), and flies back with it. These are reads, not errands.
 - **The Captain presents the deed** to the player, who is now a swordsman. The Captain checks the seal and
   hands it over, which is the host approving the skill before it activates. The player reads it and the
   skill unlocks.
-- If the session still holds the old claims, the Scribe has no deed on the roll for the owl. The owl returns
+- If the session still holds the old claims, the Scholar has no deed on the roll for the owl. The owl returns
   empty-handed and the player refreshes their session, as in chapter one.
 
 ## How many skills
@@ -117,7 +117,7 @@ Chapter three is several arcs, each repeating the loop above and changing one th
 chapter can ship after the first.
 
 1. **The swordsman** (build first): the whole loop. Drill in the yard, the Captain vouches, the owl flies to
-   the Scribe's Tower, the Captain presents the deed, the player breaks the seal and the spin attack unlocks.
+   the Scholar's Tower, the Captain presents the deed, the player breaks the seal and the spin attack unlocks.
    A first visit before the session refreshes comes back empty-handed.
 2. **The swimmer** (tabled): chapter one's ponds taught wading. A coach teaches swimming, and it takes about
    five tries, with rests; the player never drowns but only gets so far each time. It opens deep water and
