@@ -612,8 +612,12 @@ export function buildWorld(): World {
   room(2, 50, 6, 53)
   set(4, 53, TILE.floor)
   set(BEDS.barracks.x, BEDS.barracks.y, TILE.bed)
-  // The yard: packed earth, and five dummies standing in it.
-  fill(3, 55, 8, 61, TILE.path)
+  // The yard: a walled court of packed earth with five dummies in it, so nothing from the grounds wanders in while a
+  // knight drills. Its door faces the road, and the barracks opens into it.
+  room(2, 54, 8, 62)
+  fill(3, 55, 7, 61, TILE.path)
+  set(8, 57, TILE.path)
+  set(4, 54, TILE.floor)
   // The tower stands behind a wall of its own with no door: the Scholar inside is only seen, and heard through the owl.
   room(10, 61, 15, 65)
   each(
@@ -768,10 +772,11 @@ export function buildWorld(): World {
       { x: 23, y: 32, npcId: 'falconer' },
       // The keeper stands beside the cage, key in hand.
       { x: 36, y: 41, npcId: 'keeper' },
-      // Mochi waits in the Eyrie, at the end of the path from its gate.
-      { x: 28, y: 46, npcId: 'friend' },
-      // The Captain runs the training yard, by the road at its edge.
-      { x: 10, y: 57, npcId: 'yardCaptain' },
+      // Mochi waits in the Eyrie, on the grass beside the path from its gate: on the path they would box in
+      // a player who stops to talk, with the gate's guard on the other side.
+      { x: 30, y: 46, npcId: 'friend' },
+      // The Captain runs the training yard, and stands inside its walls.
+      { x: 6, y: 57, npcId: 'yardCaptain' },
       // The Scholar writes deeds in the tower, behind its wall.
       { x: 12, y: 63, npcId: 'scholar' },
     ],
@@ -786,7 +791,7 @@ export function buildWorld(): World {
       { x: 12, y: 53 },
       { x: 13, y: 57 },
       { x: 11, y: 59 },
-      { x: 6, y: 62 },
+      { x: 6, y: 65 },
     ],
     phish: [
       { x: 7, y: 4 },
