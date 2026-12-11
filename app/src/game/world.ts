@@ -787,8 +787,8 @@ export function buildWorld(): World {
       { x: 23, y: 32, npcId: 'falconer' },
       // The keeper stands beside the cage, key in hand.
       { x: 36, y: 41, npcId: 'keeper' },
-      // Mochi waits in the Eyrie, on the grass beside the path from its gate: on the path they would box in
-      // a player who stops to talk, with the gate's guard on the other side.
+      // Mochi waits in the Eyrie, on the grass beside the path from its gate: the path is one tile wide, so
+      // Mochi standing on it would block a player who stops to talk.
       { x: 30, y: 46, npcId: 'friend' },
       // The Captain runs the training yard, and stands inside its walls.
       { x: 6, y: 57, npcId: 'yardCaptain' },
