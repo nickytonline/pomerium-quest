@@ -219,11 +219,13 @@ after the owl. Handing it back ends chapter two. The road goes on, through a gat
 
 Chapter three comes after chapter two. Past a gate below the Eyrie lie the Knights' Grounds (the gate asks
 for the Eyrie's five groups: the keep's three, `falconers` and `keyholders`). The Captain runs a training yard there: walk up
-to a practice dummy and press Space or J (or tap B) to strike it, five times. Then the Captain has the
-Oracle add you to `swordsmen`, and says so aloud.
+to a practice dummy and press Space or J (or tap B) to strike it. Hit each of the five dummies three times.
+Then the Captain has the Oracle add you to `swordsmen`, and says so aloud.
 
-That is only a claim. The Captain sends your owl to the Scholar's Tower, which stands far across the grounds
-behind a wall with no door. The owl asks the Scholar for the roll of deeds (`skills/list`), then for the
+<img src="docs/images/training.gif" width="520" alt="The dog hits a practice dummy three times, and a message says the dummy is done and four are left">
+
+That is only a claim. The Captain sends your owl to the Scholar's Tower, which stands far across the grounds,
+in the corner opposite the yard. The owl flies there, perches by the Scholar and asks the Scholar for the roll of deeds (`skills/list`), then for the
 swordsman's deed (`skills/get`, and a read of its file). A session that still holds the old claims gets an
 empty roll: wait out the night, as in chapter one, and send the owl again. When the deed comes back the
 Captain checks its seal, a SHA-256 digest from the roll, and you read it and break the seal. The tower is a
