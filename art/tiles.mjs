@@ -354,6 +354,16 @@ const perch = (rect) => {
   rect(13, 8, 1, 1, '#5b3a22')
 }
 
+/** A perch on a wooden floor, in dark wood so it stands out from the floor's warm brown. */
+const perchIndoors = (rect) => {
+  floor(rect)
+  rect(7, 9, 2, 7, '#2b1a0e')
+  rect(2, 9, 12, 2, '#3d2614')
+  rect(2, 9, 12, 1, '#5a3a20')
+  rect(2, 8, 1, 1, '#2b1a0e')
+  rect(13, 8, 1, 1, '#2b1a0e')
+}
+
 /** A bed against the floor: a wooden frame, a white pillow at the head and a blue blanket over the rest. */
 const bed = (rect) => {
   floor(rect)
@@ -625,6 +635,8 @@ const painters = [
     rect(7, 6, 2, 7, '#241a2e')
     rect(7, 8, 2, 3, '#ffd86b')
   },
+  // 47 a perch on a wooden floor, in dark wood, for the Captain's owl beside the Scholar
+  perchIndoors,
 ]
 
 export const tiles = painters.map((paint) => {
