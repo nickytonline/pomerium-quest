@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { parse } from 'yaml'
 import { GRANTED_GROUPS, GROUPS } from './groups.ts'
 import { OWL_TOOLS, isForbidden, type OwlTool } from './owl.ts'
+import { VISITORS } from './house.ts'
 import { FALCONER } from './perch.ts'
 import { decide, policyDocument, policyYaml, type Identity } from './ppl.ts'
 import { ZONES, zoneById, type PolicyRule, type ZoneId } from './zones.ts'
@@ -101,6 +102,27 @@ describe('the owl is checked on the player’s behalf, one tool call at a time',
           person(
             'k@example.org',
             everything.filter((group) => group !== missing),
+          ),
+        ),
+      ).toBe(false)
+  })
+
+  it("opens the grounds like the Eyrie, and the Champion's Gate only to a swordsman as well", () => {
+    const everything = [GROUPS.citizens, GROUPS.knights, GROUPS.scholars, GROUPS.falconers, GROUPS.keyholders]
+    const swordsman = [...everything, GROUPS.swordsmen]
+
+    expect(allowed('grounds', person('k@example.org', everything))).toBe(true)
+    expect(allowed('grounds', person('k@example.org', everything.slice(0, 4)))).toBe(false)
+    expect(allowed('champion', person('k@example.org', everything))).toBe(false)
+    expect(allowed('champion', person('k@example.org', swordsman))).toBe(true)
+
+    for (const missing of swordsman)
+      expect(
+        allowed(
+          'champion',
+          person(
+            'k@example.org',
+            swordsman.filter((group) => group !== missing),
           ),
         ),
       ).toBe(false)
@@ -229,5 +251,19 @@ describe('the policy Pomerium reads', () => {
     ]
 
     expect(parse(policyYaml(rules, 0).join('\n'))).toEqual(policyDocument(rules))
+  })
+})
+
+describe("the Scholar's Tower door", () => {
+  const everything = [...GRANTED_GROUPS, GROUPS.distinguishedFalconers]
+
+  it("admits the Captain's own papers and nobody else's, however many groups they hold", () => {
+    const captain = person(VISITORS.captain.email, VISITORS.captain.groups)
+
+    expect(allowed('tower', captain)).toBe(true)
+    expect(allowed('tower', person('nick@example.org', everything))).toBe(false)
+    expect(allowed('tower', person(VISITORS.baker.email, VISITORS.baker.groups))).toBe(false)
+    expect(allowed('tower', person(FALCONER.email, FALCONER.groups))).toBe(false)
+    expect(allowed('tower', nobody)).toBe(false)
   })
 })

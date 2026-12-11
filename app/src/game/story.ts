@@ -21,6 +21,8 @@ import { VISITORS, type VisitorId } from './house.ts'
 import { addDeed, citizenshipPages } from './house-story.ts'
 import { owlAtLeast, owlStage } from './owl-machine.ts'
 import { falconer, friend, keeper } from './owl-story.ts'
+import { skillsAtLeast } from './skills-machine.ts'
+import { captainOfTheYard, scholar } from './skills-story.ts'
 import { DAWN_MS, MIN_NIGHT_MS, startNightActor, type Sleeper } from './night-machine.ts'
 import { aviaryOrigin } from './owl.ts'
 import { KNIGHT_QUOTA, hasSteel, isAtLeast, stage, type QuestStage } from './quest-machine.ts'
@@ -94,8 +96,8 @@ function keepRefusal(id: Identity): Refusal {
   }
 }
 
-/** The Eyrie asks for every group in the quest. The keep already checked three; chapter two earns the rest. */
-function eyrieRefusal(id: Identity): Refusal {
+/** What the player still lacks of chapter two's groups: a falconer, and a keyholder. */
+function chapterTwoMissing(id: Identity): string[] {
   const missing: string[] = []
 
   if (!id.groups.includes(GROUPS.falconers))
@@ -116,16 +118,63 @@ function eyrieRefusal(id: Identity): Refusal {
         : "a keyholder (send your owl to the letter's perch, and the Oracle will make you one)",
     )
 
-  // Only someone the keep admits gets this far on foot, so a session that fails here on the keep's three
-  // groups was changed behind the game's back.
-  if (missing.length === 0) missing.push('everything the Royal Keep asks for')
+  return missing
+}
+
+/**
+ * Only someone the keep admits gets this far on foot, so a session that fails with nothing missing from chapter
+ * two failed on the keep's three groups: it was changed behind the game's back.
+ */
+const orTheKeep = (missing: string[]) =>
+  missing.length === 0 ? ['everything the Royal Keep asks for'] : missing
+
+const EYRIE_CHECKS = `claim/groups: ${GROUPS.citizens}, ${GROUPS.knights}, ${GROUPS.scholars}, ${GROUPS.falconers} and ${GROUPS.keyholders}`
+
+/** The Eyrie asks for every group chapter one and chapter two earn. The keep already checked three; chapter two earns the rest. */
+function eyrieRefusal(id: Identity): Refusal {
+  const missing = orTheKeep(chapterTwoMissing(id))
 
   return {
     story: {
       title: 'Not yet, friend',
       text: `The Eyrie's guard reads your papers from top to bottom. "My orders are the longest in the kingdom: everything the keep asks, and a falconer, and a keyholder. Your friend Mochi had all of it, and went in. You still need to be ${missing.join(', and ')}."`,
     },
-    hint: `The Eyrie's one rule has five checks under and: claim/groups: ${GROUPS.citizens}, ${GROUPS.knights}, ${GROUPS.scholars}, ${GROUPS.falconers} and ${GROUPS.keyholders}. Every check must pass; the ✗ lines are the ones your session fails.`,
+    hint: `The Eyrie's one rule has five checks under and: ${EYRIE_CHECKS}. Every check must pass; the ✗ lines are the ones your session fails.`,
+  }
+}
+
+/** The Knights' Grounds ask for the same papers as the Eyrie: chapter three is for a knight who has finished chapter two. */
+function groundsRefusal(id: Identity): Refusal {
+  const missing = orTheKeep(chapterTwoMissing(id))
+
+  return {
+    story: {
+      title: 'Chapter two first',
+      text: `The grounds' guard looks you over. "My orders: only those who have been through the Eyrie's road may train here, and that means the same papers the Eyrie asks for. You still need to be ${missing.join(', and ')}."`,
+    },
+    hint: `The grounds' one rule has five checks under and, the same as the Eyrie's: ${EYRIE_CHECKS}. Every check must pass; the ✗ lines are the ones your session fails.`,
+  }
+}
+
+/** The Champion's Gate asks for everything both chapters earn, and a swordsman. */
+function championRefusal(id: Identity): Refusal {
+  const missing = chapterTwoMissing(id)
+
+  if (!id.groups.includes(GROUPS.swordsmen))
+    missing.push(
+      skillsAtLeast('vouched')
+        ? claimsPending()
+          ? "carrying your swordsman's papers (wait through the night, until your session refreshes)"
+          : "carrying your swordsman's papers (sign in with the Oracle again)"
+        : 'a swordsman (strike the practice dummies, and the Captain in the training yard will vouch for you)',
+    )
+
+  return {
+    story: {
+      title: 'Not yet, champion',
+      text: `The last guard in the kingdom reads your papers line by line. "My orders are the longest of all: everything the Eyrie asks, and a swordsman. You still need to be ${orTheKeep(missing).join(', and ')}."`,
+    },
+    hint: `The Champion's Gate has one rule with six checks under and: ${EYRIE_CHECKS}, and claim/groups: ${GROUPS.swordsmen}. Every check must pass; the ✗ lines are the ones your session fails. It asks for the swordsmen group, not for the spin attack: a skill is only what the Scholar hands over because of a claim.`,
   }
 }
 
@@ -164,6 +213,18 @@ function refusal(zone: Zone, id: Identity): Refusal {
       return keepRefusal(id)
     case 'eyrie':
       return eyrieRefusal(id)
+    case 'grounds':
+      return groundsRefusal(id)
+    case 'champion':
+      return championRefusal(id)
+    case 'tower':
+      return {
+        story: {
+          title: 'Only the Captain',
+          text: `The guard plants a spear across the door. "My orders are short: only the Captain goes in. Your papers say ${who(id)}, and that is not the Captain. Mind you, the Captain has never once come. The Scholar sends the deeds out with an owl, and that is how you will get yours."`,
+        },
+        hint: `The door's only rule needs email: ${VISITORS.captain.email}, and the email in your session is ${who(id)}. No allow rule matched, so Pomerium denied it. A group could not open it either: the rule asks for one person.`,
+      }
     case 'library':
       return citizensOnly('The library')
     case 'scriptorium':
@@ -190,6 +251,10 @@ const STALE_STORY: Partial<Record<ZoneId, DenyView['story']>> = {
   armory: {
     title: 'Easy there, Sir Eager',
     text: 'The guard squints at your papers. "Knighted this very minute, were you? The ink\'s still wet. Go polish your sword for a bit, then come back."',
+  },
+  champion: {
+    title: 'The oath is still fresh',
+    text: 'The guard holds your papers up to the light. "A swordsman, since just now? The oath is still fresh. Let it dry a minute, then come back."',
   },
   eyrie: {
     title: 'The wax is still warm',
@@ -323,8 +388,21 @@ export async function enterGate(
 
   if (zone.id === 'armory' || zone.id === 'library') learn('jwt')
 
-  // The quest's last gate. The ending waits inside, with the friend who got here first.
+  // Chapter two's last gate: Mochi waits inside, and the road goes on to chapter three.
   if (zone.id === 'eyrie') learn('allOf')
+
+  // The quest's last gate: passing it is the ending.
+  if (zone.id === 'champion') {
+    learn('allOf')
+    sfx('victory')
+    quest.openCelebration()
+  }
+
+  // Chapter three begins at its gate: the machine only moves on once the player is in the grounds.
+  if (zone.id === 'grounds') {
+    learn('allOf')
+    quest.sendSkills({ type: 'GROUNDS_ENTERED' })
+  }
 
   // The keep's doors open with a fanfare once; after that it's the way through to chapter two.
   if (zone.id === 'keep' && owlStage() === 'afar') {
@@ -371,6 +449,26 @@ function signInWithPomerium(url: string, onSignedIn: (next: Identity) => void, o
       })
     },
     onCancel,
+  )
+}
+
+/**
+ * The Oracle comes to a player whose session has lapsed, as it does when Pomerium restarts and forgets every
+ * session, and signs them in again in a frame over the game. Without a session an owl has no papers to fly with.
+ */
+export function oracleSignsYouIn() {
+  quest.say(
+    [
+      {
+        who: 'Oracle',
+        text: 'Your session has lapsed: Pomerium forgot it, and an owl without a session has no papers to fly with. Step into the light and tell me who you are, and I will vouch for you again.',
+        links: [link('idp')],
+      },
+    ],
+    () =>
+      signInWithPomerium(signInUrl(), () =>
+        quest.toast('Signed in again. Your owl has its papers back', 'info'),
+      ),
   )
 }
 
@@ -498,6 +596,8 @@ function vouchedGroups() {
   if (owlAtLeast('vouched')) vouched.push(GROUPS.falconers)
 
   if (owlAtLeast('entrusted')) vouched.push(GROUPS.keyholders)
+
+  if (skillsAtLeast('vouched')) vouched.push(GROUPS.swordsmen)
 
   return vouched
 }
@@ -955,6 +1055,8 @@ const SCRIPTS: Record<NpcId, () => void> = {
   falconer,
   keeper,
   friend,
+  yardCaptain: captainOfTheYard,
+  scholar,
 }
 
 const LIBRARIAN_INTRO: Page[] = [

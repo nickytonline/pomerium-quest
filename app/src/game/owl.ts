@@ -79,6 +79,12 @@ export const AVIARY_HOST = 'aviary'
 /** The path of the MCP endpoint on the Aviary's host. */
 export const MCP_PATH = '/mcp'
 
+/**
+ * The path of the Scribe's Tower, chapter three's skills server. It is a second MCP endpoint on the Aviary's
+ * host and process, with a route and policy of its own.
+ */
+export const TOWER_PATH = '/library'
+
 /** The origin the server was configured with (QUEST_AVIARY_ORIGIN); set once in the browser, before any panel reads it. */
 let configuredAviaryOrigin: string | null = null
 

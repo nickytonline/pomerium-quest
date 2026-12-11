@@ -68,10 +68,10 @@ describe('the owl’s errands', () => {
   it('end only when a keyholder brings Mochi their owl', () => {
     expect(after(KEYHOLDER, { type: 'REUNITED' })).toBe('keyholder')
     expect(after(FALCONER, { type: 'MOCHIS_OWL_FOUND' }, { type: 'REUNITED' })).toBe('falconer')
-    expect(after(KEYHOLDER, { type: 'MOCHIS_OWL_FOUND' }, { type: 'REUNITED' })).toBe('triumphant')
+    expect(after(KEYHOLDER, { type: 'MOCHIS_OWL_FOUND' }, { type: 'REUNITED' })).toBe('reunited')
     // Mochi's owl can be found long before the last gate opens.
     expect(after(...TO_CAUGHT, { type: 'MOCHIS_OWL_FOUND' }, KEYHOLDER, { type: 'REUNITED' })).toBe(
-      'triumphant',
+      'reunited',
     )
   })
 
@@ -94,6 +94,8 @@ describe('a save from an older version of the chapter', () => {
 
   it('lands on the stage that replaced the one it stopped at', () => {
     expect(resume('crowned').value).toBe('keyholder')
+    // Reuniting with Mochi ended the whole quest in an older version; a save there keeps its reunion.
+    expect(resume('triumphant').value).toBe('reunited')
   })
 
   it("remembers Mochi's owl was found when it was still a falcon", () => {
@@ -111,15 +113,7 @@ describe('a save from an older version of the chapter', () => {
   })
 
   it("keeps every stage that still exists, with Mochi's owl still to find", () => {
-    for (const stage of [
-      'arrived',
-      'fledged',
-      'vouched',
-      'falconer',
-      'entrusted',
-      'keyholder',
-      'triumphant',
-    ]) {
+    for (const stage of ['arrived', 'fledged', 'vouched', 'falconer', 'entrusted', 'keyholder', 'reunited']) {
       expect(resume(stage).value, stage).toBe(stage)
       expect(resume(stage).context.mochisOwlFound, stage).toBe(false)
     }

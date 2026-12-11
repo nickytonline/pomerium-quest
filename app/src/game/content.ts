@@ -1,4 +1,5 @@
 // Everything the characters say, what the signs show and what each lesson links to.
+import { SPIN_KEY } from './spin.ts'
 import type { Knocker } from './house.ts'
 import type { LetterStage } from './house-machine.ts'
 import type { ZoneId } from './zones.ts'
@@ -150,7 +151,15 @@ export const SIGN_TEXT: Partial<Record<SignId, string>> = {
   aviary:
     "The Aviary is an MCP server: it offers tools for an agent to call, and an owl is the agent. It's a route like any gate, so Pomerium checks every call against the policy below. An owl flies on someone's behalf, so the groups Pomerium checks are that person's. The allow rule lets in a falconer's owl and no other. The deny rule keeps a whole class of tools, any whose name starts with open_, for the owls of distinguished falconers: it matches such a call from anyone whose groups lack that one. Each tool has a perch of its own out in the grounds.",
   eyrie:
-    'The Eyrie, behind the last gate in the kingdom. One rule, five checks: everything the Royal Keep asks for, and a falconer, and a keyholder. You earn the first three yourself, the Falconer vouches for the fourth, and your owl earns the fifth for you. Mochi went through with papers of their own.',
+    'The Eyrie, where chapter two ends. One rule, five checks: everything the Royal Keep asks for, and a falconer, and a keyholder. You earn the first three yourself, the Falconer vouches for the fourth, and your owl earns the fifth for you. Mochi went through with papers of their own.',
+  grounds:
+    "The Knights' Grounds, chapter three, where a knight learns to fight well. One rule, five checks: the same ones the Eyrie asks, so you must have finished chapter two. The Captain's training yard is inside, and far across the grounds stands the Scholar's Tower.",
+  scribe:
+    "The Scholar's Tower is an MCP server, a route like the Aviary's, but it hands out skills instead of tools. A skill is a few written lessons: content, not a power. The route lets in any knight's owl, so the policy below only decides who may knock. The server decides what the owl is shown, by the groups in the token Pomerium signed: each deed names the group that may read it. A claim is what you are allowed. A skill is only what the Scholar will hand you because of it.",
+  tower:
+    "The door of the Scholar's Tower. One rule, one check: the email in your papers must be the Captain's. Only the Captain may go in, and the Captain never does: the Scholar writes the deeds alone, and they reach you by owl. This door is a different route from the tower's MCP server beside it. The door asks who you are on foot. The MCP route asks whose owl is knocking.",
+  champion:
+    "The Champion's Gate, the last in the kingdom. One rule, six checks: everything the Eyrie asks for, and a swordsman. The first five you earned in chapters one and two, and the Captain's vouch in the training yard earns the sixth. It asks for the swordsmen group, not for the spin attack: a skill is only what the Scholar hands over because of a claim.",
 }
 
 /** Where Pomerium documents the session and user records, and the cache in front of them. */
@@ -176,6 +185,13 @@ export const SIGN_DOCS: Partial<Record<SignId, readonly DocLink[]>> = {
   keep: [link('allOf'), link('claims')],
   aviary: [link('mcpServer'), link('mcpTool')],
   eyrie: [link('allOf'), link('claims')],
+  grounds: [link('allOf'), link('claims')],
+  champion: [link('allOf'), link('claims')],
+  scribe: [link('mcpServer'), link('mcpIdentity')],
+  tower: [
+    { label: 'The email criterion', href: `${DOCS}/internals/ppl#supported-ppl-criteria` },
+    link('route'),
+  ],
 }
 
 export const BOOKS: Page[] = [
@@ -202,7 +218,7 @@ export const BOOKS: Page[] = [
 export const INTRO: Page[] = [
   {
     who: 'Pomerium Quest',
-    text: 'Move with the arrow keys, or with the W, A, S and D keys (W up, A left, S down, D right). Press E or Enter to talk and read. Press Space or J to swing your sword. If the keys stop working, click the game.',
+    text: `Move with the arrow keys, or with the W, A, S and D keys (W up, A left, S down, D right). Press E or Enter to talk and read. Press Space or J to swing your sword. A knight who learns the spin attack can also press ${SPIN_KEY.name} to spin it. If the keys stop working, click the game.`,
   },
   {
     who: 'Pomerium Quest',

@@ -13,13 +13,13 @@ import { zoneById } from '../game/zones.ts'
 import { PolicyLines } from './PolicyLines.tsx'
 import { TabPane, TabbedScreen, switchTab, tabHint } from './TabbedScreen.tsx'
 
-const smallButton =
+export const smallButton =
   'rounded border-2 border-panel-edge bg-panel px-2.5 py-1 font-display text-[0.85rem] text-ink hover:border-sun disabled:opacity-50'
 
-const overlay = 'absolute inset-0 flex items-center justify-center bg-[rgb(10_7_22/0.9)] p-3.5'
+export const overlay = 'absolute inset-0 flex items-center justify-center bg-[rgb(10_7_22/0.9)] p-3.5'
 
-const paperCode = 'm-0 overflow-x-auto rounded bg-paper-tint px-3 py-2.5 text-[0.8rem] leading-[1.45]'
-const paperLabel = 'm-0 text-[0.72rem] tracking-[0.08em] text-paper-muted uppercase'
+export const paperCode = 'm-0 overflow-x-auto rounded bg-paper-tint px-3 py-2.5 text-[0.8rem] leading-[1.45]'
+export const paperLabel = 'm-0 text-[0.72rem] tracking-[0.08em] text-paper-muted uppercase'
 
 /** What the perch's Pomerium tab links to. */
 const PERCH_DOCS: readonly LessonId[] = ['mcpServer', 'mcpIdentity', 'mcpTool']
@@ -378,7 +378,7 @@ const closeEnd = () => quest.closeChapterTwoEnd()
 const endButton =
   'motion-safe:animate-blink rounded border-3 border-night-deep bg-lime px-[18px] py-2.5 font-display text-[1.05rem] text-night-deep shadow-[4px_4px_0_var(--color-night-deep)]'
 
-/** The player brought Mochi their owl in the Eyrie: chapter two is done, and so is the quest. */
+/** The player brought Mochi their owl in the Eyrie: chapter two is done, and a way on opens. */
 export function ChapterTwoEnd() {
   const open = useQuest((s) => s.chapterTwoDone)
   const dialog = useQuest((s) => s.dialog)
@@ -407,7 +407,7 @@ export function ChapterTwoEnd() {
       actions={
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <button className={endButton} type="button" onClick={closeEnd} autoFocus>
-            On to the celebration ▸
+            Onward ▸
           </button>
           <p className={`${tabHint} text-muted`}>Esc to go on</p>
         </div>
@@ -417,8 +417,8 @@ export function ChapterTwoEnd() {
         Chapter two complete
       </h2>
       <p className="m-0">
-        You found Mochi in the Eyrie, behind the last gate in the kingdom, and brought their owl home. You
-        walked in yourself, but your owl did the work that got you here:
+        You found Mochi in the Eyrie, behind chapter two's last gate, and brought their owl home. You walked
+        in yourself, but your owl did the work that got you here:
       </p>
       <ul className="m-0 grid list-none gap-1.5 p-0">
         {ERRANDS.map(({ what, how }) => (
@@ -448,7 +448,7 @@ export function ChapterTwoEnd() {
       actions={
         <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
           <button className={endButton} type="button" onClick={closeEnd}>
-            On to the celebration ▸
+            Onward ▸
           </button>
           <p className={`${tabHint} text-paper-muted`}>Esc to go on</p>
         </div>

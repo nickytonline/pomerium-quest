@@ -205,7 +205,10 @@ function routes(): Yaml[] {
   const mcp = { service: 'mcp', port: 3000 }
 
   // An MCP server zone has a host of its own, all of it, and the MCP server behind it; every other zone is
-  // a path on the game's host.
+  // a path on the game's host. The Scribe's Tower shares the Aviary's host, so it matches only its own path
+  // and, being the more specific route, wins there over the Aviary's.
+  const zonePath = (zone: Zone) => (zone.host && !zone.sharesHost ? '/' : zone.prefix)
+
   const zoneRoute = (zone: Zone) => {
     const options = {
       pass_identity_headers: 'true',
@@ -215,7 +218,7 @@ function routes(): Yaml[] {
     return ingress(
       `zone-${zone.id}`,
       zone.host ? new URL(publicUrl(zone.host)).hostname : gameHost,
-      [zone.host ? { path: '/', ...mcp } : { path: zone.prefix, ...app }],
+      [{ path: zonePath(zone), ...(zone.host ? mcp : app) }],
       zone.mcp ? { ...options, [MCP_ANNOTATION[zone.mcp]]: 'true' } : options,
     )
   }

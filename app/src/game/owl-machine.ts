@@ -1,6 +1,6 @@
 // Chapter two's progression as a statechart: the owl, an MCP client, runs errands on the player's behalf.
 //
-//   afar → arrived → seeking → fledged → turned → vouched → falconer → entrusted → keyholder → triumphant
+//   afar → arrived → seeking → fledged → turned → vouched → falconer → entrusted → keyholder → reunited
 //
 // `vouched` and `entrusted` are stale sessions, like chapter one's `knighted`: the Oracle has added a group
 // (the Falconer wrote for falconers, the owl's letter for keyholders), but the player's Pomerium session
@@ -96,11 +96,12 @@ export const owlMachine = setup({
       on: { SIGNED_IN: toKeyholder },
     },
     keyholder: {
-      description: `The session carries '${GROUPS.keyholders}': the Eyrie's gate, the last one, will open.`,
-      on: { REUNITED: { guard: 'hasMochisOwl', target: 'triumphant' } },
+      description: `The session carries '${GROUPS.keyholders}': the Eyrie's gate, chapter two's last, will open.`,
+      on: { REUNITED: { guard: 'hasMochisOwl', target: 'reunited' } },
     },
-    triumphant: {
-      description: 'You brought Mochi their owl. Chapter two, and the quest, are complete.',
+    reunited: {
+      description:
+        'You brought Mochi their owl. Chapter two is complete, and the way on, to chapter three, is open.',
     },
   },
 })
@@ -112,7 +113,11 @@ const STORAGE_KEY = 'pomerium-quest/owl/v1'
 type OwlSnapshot = SnapshotFrom<typeof owlMachine>
 
 /** Stages an older version of the chapter had, and where a save that stopped there picks up now. */
-const LEGACY_STAGES: ReadonlyMap<string, OwlStage> = new Map([['crowned', 'keyholder']])
+const LEGACY_STAGES: ReadonlyMap<string, OwlStage> = new Map([
+  ['crowned', 'keyholder'],
+  // Reuniting with Mochi was once the quest's end; now it ends chapter two, and chapter three follows.
+  ['triumphant', 'reunited'],
+])
 
 /**
  * Brings a saved snapshot up to this version of the machine: a stage that no longer exists becomes the one
@@ -187,7 +192,7 @@ const ORDER: readonly OwlStage[] = [
   'falconer',
   'entrusted',
   'keyholder',
-  'triumphant',
+  'reunited',
 ]
 
 /** Whether the owl's story has reached `target`. */

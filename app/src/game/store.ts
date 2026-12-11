@@ -6,6 +6,14 @@ import type { HouseRule, HouseState } from './house.ts'
 import { houseActor, persistHouse, resetHouse, type HouseEvent, type HouseStage } from './house-machine.ts'
 import { owlActor, persistOwl, resetOwl, type OwlEvent, type OwlStage } from './owl-machine.ts'
 import type { OwlTool } from './owl.ts'
+import {
+  persistSkills,
+  resetSkills,
+  skillsActor,
+  skillsStage,
+  type SkillsEvent,
+  type SkillsStage,
+} from './skills-machine.ts'
 import type { OwlFlight, PerchPhase } from './perch.ts'
 import type { EvalLine, Identity } from './ppl.ts'
 import {
@@ -94,6 +102,26 @@ export interface FalconersErrand {
   readonly explained: boolean
 }
 
+/**
+ * What the owl brought back from the Scholar's Tower: the roll it asked for (`skills/list`) and, when the roll
+ * held the deed, the deed's text (`skills/get` and a read of its file) with the seal the roll promised it. Open
+ * until the player has read it and broken the seal, or leaves it.
+ */
+export interface DeedView {
+  /** The `skills/list` flight: the roll the tower showed this owl. */
+  readonly roll: OwlFlight
+  /** The `skills/get` flight for the deed, or null when the roll was empty. */
+  readonly get: OwlFlight | null
+  /** The `resources/read` flight that fetched the deed's text, or null when the roll was empty. */
+  readonly read: OwlFlight | null
+  /** The deed's text, as the tower returned it. */
+  readonly text: string | null
+  /** The digest the roll promised, such as `sha256:` and 64 hex digits. */
+  readonly digest: string | null
+  /** Whether the text hashes to the digest the roll promised; null when the roll was empty. */
+  readonly sealMatches: boolean | null
+}
+
 export interface LogEntry {
   readonly id: number
   readonly at: string
@@ -113,6 +141,7 @@ export interface Controls {
   readonly dir: Dir | null
   readonly interact: number
   readonly attack: number
+  readonly spin: number
 }
 
 export interface QuestState {
@@ -168,7 +197,17 @@ export interface QuestState {
   readonly perch: PerchView | null
   /** The errand the Falconer's owl is on, until the player has read it or walked away. Pauses the game. */
   readonly falconersErrand: FalconersErrand | null
-  /** The player brought Mochi their owl in the Eyrie: chapter two, and the quest, are complete. */
+  /** The Captain's owl is on its way to the Scholar's Tower, having the deed tied to its leg there, or back from it. The game stays playable. */
+  readonly scholarsOwl: 'out' | 'tying' | 'toCaptain' | 'handOver' | 'toPlayer' | 'back' | null
+  /** How far chapter three has got; the same stage as the skills machine. */
+  readonly skillsStage: SkillsStage
+  /** Whether the player has learned the spin attack: the seal on the first deed is broken. */
+  readonly spinUnlocked: boolean
+  /** Counts the Captain's "show me" spins: the scene spins the player once each time it goes up. */
+  readonly spinShow: number
+  /** What the owl brought from the Scholar's Tower, until the player has read it. Pauses the game. */
+  readonly deed: DeedView | null
+  /** The player brought Mochi their owl in the Eyrie: chapter two is complete, and the way on opens. */
   readonly chapterTwoDone: boolean
 }
 
@@ -233,7 +272,7 @@ let state: QuestState = {
   progress: loadProgress(),
   stage: questActor.getSnapshot().value,
   defeated: questActor.getSnapshot().context.defeated,
-  controls: { dir: null, interact: 0, attack: 0 },
+  controls: { dir: null, interact: 0, attack: 0, spin: 0 },
   inputResumesAt: 0,
   menuOpen: false,
   signIn: null,
@@ -254,6 +293,11 @@ let state: QuestState = {
   owlStage: owlActor.getSnapshot().value,
   perch: null,
   falconersErrand: null,
+  scholarsOwl: null,
+  skillsStage: skillsStage(),
+  spinUnlocked: skillsStage() === 'spinning',
+  spinShow: 0,
+  deed: null,
   chapterTwoDone: false,
 }
 
@@ -293,6 +337,7 @@ export const paused = (s: QuestState) =>
   s.houseEditor ||
   s.perch !== null ||
   s.falconersErrand !== null ||
+  s.deed !== null ||
   s.chapterTwoDone ||
   !s.started
 
@@ -352,6 +397,8 @@ export const quest = {
       celebrating: false,
       perch: null,
       falconersErrand: null,
+      scholarsOwl: null,
+      deed: null,
       chapterTwoDone: false,
     })
   },
@@ -377,6 +424,7 @@ export const quest = {
   signedIn: (identity: Identity) => {
     quest.send({ type: 'SIGNED_IN', groups: identity.groups })
     quest.sendOwl({ type: 'SIGNED_IN', groups: identity.groups })
+    quest.sendSkills({ type: 'SIGNED_IN', groups: identity.groups })
 
     if (identity.deed) quest.sendHouse({ type: 'DEED_GIVEN' })
   },
@@ -391,6 +439,15 @@ export const quest = {
     persistOwl()
     update(noted({ owlStage: owlActor.getSnapshot().value }))
   },
+  sendSkills: (event: SkillsEvent) => {
+    skillsActor.send(event)
+    persistSkills()
+    const stage = skillsStage()
+    update(noted({ skillsStage: stage, spinUnlocked: stage === 'spinning' }))
+  },
+  /** The owl is back from the Scholar's Tower: its answers wait here to be read. */
+  showDeed: (deed: DeedView) => update({ deed, menuOpen: false, journalOpen: false }),
+  closeDeed: () => update({ deed: null, inputResumesAt: performance.now() + 200 }),
   /** The owl hops onto the perch, and waits there while the player is asked whether to send it. */
   openPerch: (tool: OwlTool) =>
     update({
@@ -434,9 +491,15 @@ export const quest = {
     if (state.falconersErrand) update({ falconersErrand: { ...state.falconersErrand, explained: true } })
   },
   closeFalconersErrand: () => update({ falconersErrand: null, inputResumesAt: performance.now() + 200 }),
+  /** The owl sets off for the Scholar's Tower, flies back with the deed, and is home again. */
+  sendScholarsOwl: (phase: 'out' | 'tying' | 'toCaptain' | 'handOver' | 'toPlayer' | 'back' | null) =>
+    update({ scholarsOwl: phase }),
+  /** The player spins once on their own, as the Captain asks them to show the move. */
+  showSpin: () => update({ spinShow: state.spinShow + 1 }),
   openChapterTwoEnd: () => update({ chapterTwoDone: true, menuOpen: false, journalOpen: false }),
-  /** Chapter two's ending is the quest's: it leads straight on to the celebration. */
-  closeChapterTwoEnd: () => update({ chapterTwoDone: false, celebrating: true }),
+  closeChapterTwoEnd: () => update({ chapterTwoDone: false, inputResumesAt: performance.now() + 200 }),
+  /** The Champion's Gate opens: the end of all three chapters. */
+  openCelebration: () => update({ celebrating: true, menuOpen: false, journalOpen: false }),
   setHouse: (house: HouseState | null) => update({ house }),
   openHouseEditor: () => update({ houseEditor: true, menuOpen: false, journalOpen: false }),
   closeHouseEditor: () => update({ houseEditor: false, inputResumesAt: performance.now() + 200 }),
@@ -452,11 +515,15 @@ export const quest = {
     resetQuest()
     resetHouse()
     resetOwl()
+    resetSkills()
     dialogQueue = []
     update({
       epoch: state.epoch + 1,
       progress,
       owlStage: owlActor.getSnapshot().value,
+      skillsStage: skillsStage(),
+      spinUnlocked: false,
+      deed: null,
       houseStage: houseActor.getSnapshot().value,
       letterRead: false,
       house: null,
@@ -562,7 +629,7 @@ export const quest = {
     update(noted({ log: [{ ...entry, id: nextId++, at }, ...state.log].slice(0, 40) }))
   },
 
-  press: (control: 'interact' | 'attack') =>
+  press: (control: 'interact' | 'attack' | 'spin') =>
     update({ controls: { ...state.controls, [control]: state.controls[control] + 1 } }),
   hold: (dir: Dir | null) => update({ controls: { ...state.controls, dir } }),
 }

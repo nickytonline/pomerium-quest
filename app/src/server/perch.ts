@@ -1,6 +1,6 @@
 import { Effect, Option, Schema } from 'effect'
-import { MCP_PATH } from '../game/owl.ts'
 import type { OwlCall, OwlFlight, OwlOutcome } from '../game/perch.ts'
+import { owlTarget } from './owl-request.ts'
 import { QuestConfig } from './config.ts'
 
 /** How long the Aviary has to answer before the owl is reported lost. The callers wait a little longer. */
@@ -27,6 +27,11 @@ const Rpc = Schema.Struct({
         Schema.Array(Schema.Struct({ type: Schema.String, text: Schema.optional(Schema.String) })),
       ),
       isError: Schema.optional(Schema.Boolean),
+      // The Skills extension's answers: the roll of skills the caller may see, or one skill.
+      skills: Schema.optional(Schema.Array(Schema.Unknown)),
+      skill: Schema.optional(Schema.Unknown),
+      // A resource read: the text of one file, such as a skill's SKILL.md.
+      contents: Schema.optional(Schema.Array(Schema.Struct({ text: Schema.optional(Schema.String) }))),
     }),
   ),
   error: Schema.optional(
@@ -46,10 +51,8 @@ const messageIn = (body: string, contentType: string) => {
   return data ? data.slice('data:'.length).trim() : ''
 }
 
-const params = (call: OwlCall) =>
-  call.method === 'tools/call' ? { params: { name: call.tool, arguments: call.args ?? {} } } : {}
-
-function read(status: number, message: string, url: string): OwlOutcome {
+/** What the Aviary or the Scribe's Tower answered, as the perch reads it. */
+export function read(status: number, message: string, url: string): OwlOutcome {
   if (status === 401) return { kind: 'signin' }
 
   const parsed = Option.getOrNull(Schema.decodeUnknownOption(Schema.fromJsonString(Rpc))(message))
@@ -73,6 +76,19 @@ function read(status: number, message: string, url: string): OwlOutcome {
     }
   }
 
+  // A skill is shown as the JSON the Scribe sent, since there is no tool output to read it from.
+  const skills = result?.skills ?? result?.skill
+
+  if (skills !== undefined) return { kind: 'result', text: JSON.stringify(skills, null, 2), failed: false }
+
+  // A resource's text is handed back as it is, so the game can check it against the digest it was promised.
+  if (result?.contents)
+    return {
+      kind: 'result',
+      text: result.contents.flatMap((part) => (part.text ? [part.text] : [])).join('\n'),
+      failed: false,
+    }
+
   const text = (result?.content ?? []).flatMap((part) => (part.text ? [part.text] : [])).join('\n')
 
   return { kind: 'result', text, failed: result?.isError ?? false }
@@ -87,12 +103,13 @@ const pretty = (message: string) => {
   }
 }
 
-/** Sends one MCP request to the Aviary with the token Pomerium put on `request` for its player. */
+/** Sends one MCP request to the Aviary (or, for skills, the Scribe's Tower) with the token Pomerium put on `request` for its player. */
 export const fly = (request: Request, call: OwlCall) =>
   Effect.gen(function* () {
     const config = yield* QuestConfig
-    const url = `${config.aviaryOrigin}${MCP_PATH}`
-    const rpc = JSON.stringify({ jsonrpc: '2.0', id: 1, method: call.method, ...params(call) }, null, 2)
+    const { path, rpc: message } = owlTarget(call)
+    const url = `${config.aviaryOrigin}${path}`
+    const rpc = JSON.stringify(message, null, 2)
     const authorization = request.headers.get('authorization')
 
     const lost = (message: string): OwlFlight => ({
@@ -118,14 +135,14 @@ export const fly = (request: Request, call: OwlCall) =>
         body: rpc,
       })
 
-      const message = messageIn(await response.text(), response.headers.get('content-type') ?? '')
+      const answer = messageIn(await response.text(), response.headers.get('content-type') ?? '')
 
       return {
         url,
         request: rpc,
         status: response.status,
-        response: message ? pretty(message) : null,
-        outcome: read(response.status, message, url),
+        response: answer ? pretty(answer) : null,
+        outcome: read(response.status, answer, url),
       }
     }).pipe(Effect.catch((error) => Effect.succeed(lost(String(error)))))
   })

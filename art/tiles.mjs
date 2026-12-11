@@ -354,6 +354,16 @@ const perch = (rect) => {
   rect(13, 8, 1, 1, '#5b3a22')
 }
 
+/** A perch on a wooden floor, in dark wood so it stands out from the floor's warm brown. */
+const perchIndoors = (rect) => {
+  floor(rect)
+  rect(7, 9, 2, 7, '#2b1a0e')
+  rect(2, 9, 12, 2, '#3d2614')
+  rect(2, 9, 12, 1, '#5a3a20')
+  rect(2, 8, 1, 1, '#2b1a0e')
+  rect(13, 8, 1, 1, '#2b1a0e')
+}
+
 /** A bed against the floor: a wooden frame, a white pillow at the head and a blue blanket over the rest. */
 const bed = (rect) => {
   floor(rect)
@@ -365,6 +375,25 @@ const bed = (rect) => {
   rect(4, 6, 8, 1, '#7ea0d4')
   rect(7, 8, 1, 4, '#3b5887')
   rect(9, 8, 1, 4, '#3b5887')
+}
+
+/**
+ * A practice dummy on the yard's packed earth: a post with a crossbar, a straw-stuffed sack for a body and a
+ * sack head with a painted X. `lean` shifts everything above the base, so the struck frame rocks to one side.
+ */
+const dummy = (rect, lean) => {
+  path(rect)
+  rect(5, 14, 6, 2, '#5b3a22')
+  rect(7 + lean, 6, 2, 9, '#5b3a22')
+  rect(2 + lean, 6, 12, 2, '#7a5126')
+  rect(2 + lean, 6, 12, 1, '#a87a45')
+  rect(5 + lean, 3, 6, 8, '#d9b24c')
+  rect(5 + lean, 3, 6, 1, '#f0d27a')
+  rect(5 + lean, 7, 6, 1, '#b08a2e')
+  rect(6 + lean, 0, 4, 4, '#e3c26a')
+  rect(6 + lean, 1, 1, 1, '#5b3a22')
+  rect(8 + lean, 1, 1, 1, '#5b3a22')
+  rect(7 + lean, 2, 1, 1, '#5b3a22')
 }
 
 /** The writing desk and its quill, with a sheet of paper on it or a sealed letter waiting. */
@@ -588,6 +617,26 @@ const painters = [
   perch,
   // 43 a bed, in the sage's guest room and in the player's house
   bed,
+  // 44 a practice dummy in the Knights' training yard
+  (rect) => dummy(rect, 0),
+  // 45 the same dummy, rocking back from a sword strike
+  (rect) => {
+    dummy(rect, 1)
+    rect(0, 2, 1, 1, '#ffffff')
+    rect(14, 4, 2, 1, '#ffffff')
+  },
+  // 46 a piece of the Scholar's Tower: stone with battlements on top and a lit arrow slit
+  (rect) => {
+    wallBlocks(rect)
+    rect(0, 0, 16, 4, '#4a4c59')
+
+    for (const x of [0, 6, 12]) rect(x, 0, 4, 4, '#858898')
+
+    rect(7, 6, 2, 7, '#241a2e')
+    rect(7, 8, 2, 3, '#ffd86b')
+  },
+  // 47 a perch on a wooden floor, in dark wood, for the Captain's owl beside the Scholar
+  perchIndoors,
 ]
 
 export const tiles = painters.map((paint) => {

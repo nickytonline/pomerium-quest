@@ -17,6 +17,7 @@ export interface SoundState extends SoundSettings {
 export type Effect =
   | 'swing'
   | 'swingSteel'
+  | 'spin'
   | 'slimeHit'
   | 'slimePop'
   | 'bite'
@@ -36,6 +37,7 @@ export type Effect =
   | 'denied'
   | 'dialogNext'
   | 'smash'
+  | 'thud'
   | 'doorOpen'
   | 'doorClose'
   | 'munch'
@@ -410,6 +412,12 @@ const EFFECTS: Record<Effect, (mix: Mixer, out: AudioNode, at: number) => void> 
     hiss(mix, out, at, { filter: 'bandpass', freq: 3600, to: 900, q: 1.6, dur: 0.15, peak: 0.55 })
     tone(out, at + 0.02, { wave: 'sine', freq: 2640, dur: 0.18, peak: 0.04 })
   },
+  // A whoosh that rises as the blade comes round and falls away, with a thin ring of steel under it.
+  spin: (mix, out, at) => {
+    hiss(mix, out, at, { filter: 'bandpass', freq: 700, to: 4200, q: 1.4, dur: 0.12, peak: 0.5 })
+    hiss(mix, out, at + 0.1, { filter: 'bandpass', freq: 4200, to: 600, q: 1.4, dur: 0.14, peak: 0.45 })
+    tone(out, at + 0.02, { wave: 'sine', freq: 1760, to: 2640, dur: 0.2, peak: 0.04 })
+  },
   slimeHit: (mix, out, at) => {
     hiss(mix, out, at, { filter: 'lowpass', freq: 1400, dur: 0.06, peak: 0.7 })
     tone(out, at, { wave: 'sine', freq: 560, to: 140, dur: 0.15, peak: 0.4 })
@@ -622,6 +630,11 @@ const EFFECTS: Record<Effect, (mix: Mixer, out: AudioNode, at: number) => void> 
   clang: (_mix, out, at) => {
     tone(out, at, { wave: 'square', freq: 1180, dur: 0.25, peak: 0.05 })
     tone(out, at, { wave: 'triangle', freq: 1770, dur: 0.3, peak: 0.12 })
+  },
+  // A sword landing on a stuffed practice dummy: a dull knock, with none of the rock's ring.
+  thud: (mix, out, at) => {
+    hiss(mix, out, at, { filter: 'lowpass', freq: 900, to: 200, dur: 0.12, peak: 0.35 })
+    tone(out, at, { wave: 'sine', freq: 150, to: 70, dur: 0.14, peak: 0.4 })
   },
   smash: (mix, out, at) => {
     hiss(mix, out, at, { filter: 'lowpass', freq: 2400, to: 250, dur: 0.32, peak: 0.7 })

@@ -713,6 +713,40 @@ NPCS.falconer_bare = {
   ),
 }
 
+// The Scholar, who writes the deeds in the Scholar's Tower: a dark mortarboard cap, round gold spectacles,
+// a deep blue gown with a scroll held against it, and a quill in the other hand. Frame order is load-bearing
+// (see below), so the Scholar follows the Falconer's bare-gloved frame.
+NPCS.scholar = {
+  palette: {
+    M: '#2b2b45',
+    H: '#6b4226',
+    G: '#ffd86b',
+    F: '#f1c27d',
+    O: '#3f4f9a',
+    C: '#2c3a75',
+    P: '#f4ead2',
+    Q: '#e9e4d0',
+  },
+  rows: [
+    '.......KK.......',
+    '.....KKMMKK.....',
+    '....KMMMMMMK....',
+    '..KKKKKKKKKKKK..',
+    '....KHHHHHHK....',
+    '...KHFGFFGFHK...',
+    '...KHFFFFFFFHK..',
+    '....KFFKKFFK....',
+    '...KOOKFFKOOK...',
+    '..KOOOOPPOOOOK..',
+    '..KOOOOPPOOOQK..',
+    '..KFOOOOOOOOKQ..',
+    '...KOOOOOOOOK.Q.',
+    '...KCCOOOOCCK...',
+    '...KKKK..KKKK...',
+    '................',
+  ],
+}
+
 // Frame order is load-bearing: see NPC_FRAME in app/src/game/world.ts.
 const npcs = Object.entries(NPCS).map(([name, npc]) => ({ name, ...npc }))
 
@@ -874,6 +908,30 @@ const KEEPER_YES = bubble([
   '..KWWWWWWWWWK...',
 ])
 
+// The swordsman's deed, tied to the leg of the Captain's owl: a rolled scroll with a red ribbon, drawn low in the
+// frame so that laid over the owl it hangs just under its feet.
+const DEED_SCROLL = {
+  palette: { P: '#ead9a6', p: '#c9b27a', r: '#d4453b' },
+  rows: [
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '.......rr.......',
+    '.....KKKKKKKK...',
+    '....KPPPrrPPPK..',
+    '....KppprrpppK..',
+    '.....KKKKKKKK...',
+  ],
+}
+
 // Mochi's owl in flight: the same wingbeats in its own white, with its flecks and its ribbon.
 const inMochisColors = (owl) => ({
   ...MOCHIS_OWL,
@@ -896,6 +954,7 @@ const grids = {
   mochis_owl: [MOCHIS_OWL.rows, MOCHIS_OWL_WINGS_UP.rows, MOCHIS_OWL_WINGS_DOWN.rows],
   cage: [CAGE, CAGE_OPEN],
   keeper_answer: [KEEPER_NO.rows, KEEPER_YES.rows],
+  deed_scroll: [DEED_SCROLL.rows],
   sword_wood: [SWORD_WOOD],
   sword_steel: [SWORD_STEEL],
   shield_wood: [SHIELD_WOOD],
@@ -932,6 +991,7 @@ sheet(join(assets, 'items.png'), [
     CAGE_OPEN,
     KEEPER_NO,
     KEEPER_YES,
+    DEED_SCROLL,
   ],
 ])
 
@@ -961,10 +1021,11 @@ sheet(
       CAGE_OPEN,
       KEEPER_NO,
       KEEPER_YES,
+      DEED_SCROLL,
     ],
     npcs.slice(0, 5),
     [npcs[5], npcs[6], npcs[7], npcs[8], npcs[9], tiles[15], tiles[42]],
-    [npcs[10], npcs[11], npcs[12]],
+    [npcs[10], npcs[11], npcs[12], npcs[13]],
   ],
   { scale: 10, checker: true },
 )

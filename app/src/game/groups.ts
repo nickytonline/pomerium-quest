@@ -3,6 +3,8 @@
  * set of players; the stages (citizen, knight) are singular, since they describe one player. The Oracle keeps
  * every group but scribes, which no one can hold, so the scriptorium stays shut. Falconers and keyholders
  * are chapter two's: the Falconer vouches for the first, and one of the owl's errands earns the second (see owl.ts).
+ * Swordsmen are chapter three's: the Captain vouches for a knight who has finished the training yard's drills,
+ * and the Scribe's Tower then hands that knight's owl the spin attack's deed.
  * Distinguished falconers are the few whose owls may open things. The Falconer is one, and no player ever is.
  */
 export const GROUPS = {
@@ -12,6 +14,7 @@ export const GROUPS = {
   scribes: 'scribes',
   falconers: 'falconers',
   keyholders: 'keyholders',
+  swordsmen: 'swordsmen',
   distinguishedFalconers: 'distinguished-falconers',
 } as const
 
@@ -22,6 +25,7 @@ export const GRANTED_GROUPS = [
   GROUPS.scholars,
   GROUPS.falconers,
   GROUPS.keyholders,
+  GROUPS.swordsmen,
 ] as const
 
 /**

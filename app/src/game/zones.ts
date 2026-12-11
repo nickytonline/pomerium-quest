@@ -3,7 +3,8 @@
 // shows the same policy on signs and denial screens.
 
 import { GROUPS } from './groups.ts'
-import { AVIARY_HOST, FORBIDDEN_PREFIX, MCP_PATH } from './owl.ts'
+import { VISITORS } from './house.ts'
+import { AVIARY_HOST, FORBIDDEN_PREFIX, MCP_PATH, TOWER_PATH } from './owl.ts'
 
 /**
  * One PPL criterion, e.g. { kind: 'claim', claim: 'groups', value: 'knights' } renders as
@@ -48,7 +49,11 @@ export type ZoneId =
   | 'builder'
   | 'perch'
   | 'aviary'
+  | 'grounds'
+  | 'scribe'
+  | 'tower'
   | 'eyrie'
+  | 'champion'
 
 export interface Zone {
   readonly id: ZoneId
@@ -58,6 +63,8 @@ export interface Zone {
   readonly policy: readonly PolicyRule[]
   /** A zone with a host of its own (aviary.<domain>) instead of a path on the game's. MCP servers need one. */
   readonly host?: typeof AVIARY_HOST
+  /** On a host shared with another route: matches only its own prefix, where a route that has the host to itself matches all of it. */
+  readonly sharesHost?: true
   /**
    * An MCP route. A `server` is where tools are called: Pomerium signs MCP clients in and can check each
    * tool call. A `client` is an app that calls MCP servers for its user: Pomerium hands it a token to do so.
@@ -81,6 +88,9 @@ const citizen = inGroup(GROUPS.citizens)
  * Walking into chapter two's grounds asks the same, and so does the owl's perch.
  */
 const keepsRule = all(citizen, inGroup(GROUPS.knights), inGroup(GROUPS.scholars))
+
+/** What the Eyrie asks, and so what finishing chapter two means: the keep's checks, a falconer and a keyholder. */
+const eyriesRule = all(...keepsRule.criteria, inGroup(GROUPS.falconers), inGroup(GROUPS.keyholders))
 
 export const ZONES: readonly Zone[] = [
   { id: 'oracle', name: "Oracle's Temple", prefix: '/zones/oracle', policy: [all(signedIn)] },
@@ -134,12 +144,49 @@ export const ZONES: readonly Zone[] = [
     ],
     mcp: 'server',
   },
+  // Chapter three's Knights' Grounds, a gate beyond the Eyrie: chapter two finished, so everything the Eyrie
+  // asks. The Captain's vouch is a POST to this route, as the Falconer's is to the keep's.
+  {
+    id: 'grounds',
+    name: "Knights' Grounds",
+    prefix: '/zones/grounds',
+    policy: [eyriesRule],
+  },
+  // Chapter three's Scholar's Tower is a second MCP server on the Aviary's host, at its own path. Its route
+  // admits any knight, since the Captain only sends a knight's owl; which skills the owl is shown is up to
+  // the server, by the groups in its token.
+  {
+    id: 'scribe',
+    name: "The Scholar's Tower",
+    host: AVIARY_HOST,
+    sharesHost: true,
+    prefix: TOWER_PATH,
+    policy: [all(citizen, inGroup(GROUPS.knights))],
+    mcp: 'server',
+  },
+  // The door of the Scholar's Tower, which the guard keeps. Its one rule is the Captain's own email: the Captain
+  // is the only one who could go in, and never does, so no player's papers ever pass and the deeds leave the
+  // tower on the owl instead. The route behind the door, `scribe`, is a different one: it is the MCP server.
+  {
+    id: 'tower',
+    name: "The Scholar's Tower door",
+    prefix: '/zones/tower',
+    policy: [all({ kind: 'email', is: VISITORS.captain.email })],
+  },
   // The end of chapter two, as the keep ends chapter one: one rule, asking for everything both chapters earn.
   {
     id: 'eyrie',
     name: 'The Eyrie',
     prefix: '/zones/eyrie',
-    policy: [all(...keepsRule.criteria, inGroup(GROUPS.falconers), inGroup(GROUPS.keyholders))],
+    policy: [eyriesRule],
+  },
+  // The end of chapter three, and of the quest: everything the Eyrie asks, and a swordsman. It asks for the
+  // claim, not the spin attack: a skill is only what the Scholar hands over because of the claim.
+  {
+    id: 'champion',
+    name: "The Champion's Gate",
+    prefix: '/zones/champion',
+    policy: [all(...eyriesRule.criteria, inGroup(GROUPS.swordsmen))],
   },
 ]
 

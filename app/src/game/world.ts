@@ -2,7 +2,7 @@ import type { SignId } from './content.ts'
 import { OWL_TOOLS, type OwlTool } from './owl.ts'
 import type { ZoneId } from './zones.ts'
 
-// The kingdom map: a 40x49 tile grid built from a few drawing helpers, plus where every
+// The kingdom map: a 40x74 tile grid built from a few drawing helpers, plus where every
 // gate, sign, NPC, monster and prop sits. Tile ids match the order in art/tiles.mjs.
 
 export const TILE = {
@@ -42,6 +42,10 @@ export const TILE = {
   signIndoors: 41,
   perch: 42,
   bed: 43,
+  dummy: 44,
+  dummyHit: 45,
+  tower: 46,
+  perchIndoors: 47,
 } as const
 
 export type TileId = (typeof TILE)[keyof typeof TILE]
@@ -66,13 +70,25 @@ export const WALKABLE: ReadonlySet<number> = new Set([
 export const PLAYER_TERRAIN: ReadonlySet<number> = new Set([...WALKABLE, TILE.water, TILE.door])
 
 export const MAP_WIDTH = 40
-export const MAP_HEIGHT = 49
+export const MAP_HEIGHT = 74
 
 /** The Royal Keep's wall: chapter one's kingdom lies above this row, and the Aviary below it. */
 const KEEP_WALL = 29
 
 /** The last wall: the Aviary's open ground lies above this row, and the Eyrie below it. */
 const EYRIE_WALL = 43
+
+/** The wall below the Eyrie, where chapter two ends: the Knights' Grounds, chapter three, lie below this row. */
+const GROUNDS_WALL = 48
+
+/** The grounds' last wall: the training yard and the tower lie above this row, and the end of the quest below it. */
+const CHAMPION_WALL = 70
+
+/** The column the road runs down, from the Eyrie's gate through each gate after it. */
+const ROAD_X = 28
+
+/** The row the grounds' road turns west along, to the training yard and the tower. */
+const GROUNDS_ROAD_ROW = 52
 
 /** A tile's size in game pixels. */
 export const TILE_PX = 16
@@ -91,6 +107,8 @@ export type NpcId =
   | 'falconer'
   | 'keeper'
   | 'friend'
+  | 'yardCaptain'
+  | 'scholar'
 
 /** Frame index of each NPC in npcs.png. */
 export const NPC_FRAME: Record<NpcId, number> = {
@@ -104,6 +122,9 @@ export const NPC_FRAME: Record<NpcId, number> = {
   falconer: 9,
   keeper: 10,
   friend: 11,
+  // The Captain again, as the one who runs the training yard in the Knights' Grounds.
+  yardCaptain: 3,
+  scholar: 13,
 }
 
 /** The Falconer with an empty glove, while their owl is away on an errand. */
@@ -175,12 +196,13 @@ export const HOUSE: House = {
   inside: { x0: 2, y0: 10, x1: 6, y1: 14 },
 }
 
-/** The beds, one wherever the Oracle's word can arrive, so nobody walks home to sleep: the sage's guest bed, the player's own, the town inn's and the Aviary's hut. */
+/** The beds, one wherever the Oracle's word can arrive, so nobody walks home to sleep: the sage's guest bed, the player's own, the town inn's, the Aviary's hut and the Knights' Grounds' barracks. */
 export const BEDS = {
   guest: { x: 13, y: 24 },
   home: { x: 6, y: 10 },
   inn: { x: 22, y: 14 },
   hut: { x: 33, y: 31 },
+  barracks: { x: 3, y: 51 },
 } as const satisfies Record<string, Point>
 
 type BedId = keyof typeof BEDS
@@ -191,9 +213,11 @@ type BedId = keyof typeof BEDS
  */
 /**
  * Like the guards, the Oracle never sleeps: he is the identity provider, and sign-in must always be there.
- * Neither does the cage's keeper, who holds its key and stays at their post so the cage is never left unwatched.
+ * Neither does the cage's keeper, who holds its key and stays at their post so the cage is never left unwatched,
+ * nor the Scholar, who is shut in the tower writing deeds and has no door to walk out of. The yard's Captain
+ * stays too: someone with no bed walks off in a straight line, which from inside the yard is through its walls.
  */
-export const ALWAYS_AWAKE: ReadonlySet<NpcId> = new Set(['oracle', 'keeper'])
+export const ALWAYS_AWAKE: ReadonlySet<NpcId> = new Set(['oracle', 'keeper', 'scholar', 'yardCaptain'])
 
 /** Whether someone leaves the map or goes to bed when night falls. */
 export const goesToBed = (npcId: NpcId) => !ALWAYS_AWAKE.has(npcId)
@@ -210,7 +234,7 @@ export const NPC_BEDS: Partial<Record<NpcId, Point>> = {
   sage: SAGE_BED,
 }
 
-const BED_IDS: readonly BedId[] = ['guest', 'home', 'inn', 'hut']
+const BED_IDS: readonly BedId[] = ['guest', 'home', 'inn', 'hut', 'barracks']
 
 /** Where each bed is, in the words a player is told. */
 const BED_PLACES: Record<BedId, string> = {
@@ -218,10 +242,15 @@ const BED_PLACES: Record<BedId, string> = {
   home: 'your own bed, in your house',
   inn: 'the inn just off the town square',
   hut: "the falconer's hut in the Aviary",
+  barracks: "the barracks in the Knights' Grounds",
 }
 
-/** Chapter one's kingdom is level one, the Aviary and the Eyrie below the keep are level two. */
-const levelOf = (y: number) => (y > KEEP_WALL ? 2 : 1)
+/** Chapter one's kingdom is level one; the Aviary and the Eyrie below the keep are level two, and the Knights' Grounds level three. */
+function levelOf(y: number) {
+  if (y > GROUNDS_WALL) return 3
+
+  return y > KEEP_WALL ? 2 : 1
+}
 
 const DIRECTIONS: readonly Point[] = [
   { x: 1, y: 0 },
@@ -311,9 +340,13 @@ export interface World {
   readonly npcs: readonly Npc[]
   /** Bot slimes roam the fields on foot. */
   readonly bots: readonly Point[]
+  /** Armoured slimes roam the Knights' Grounds. Only a spin hurts them. */
+  readonly armoured: readonly Point[]
   /** Phish, dressed as the Oracle, wait outside town to offer a sign-in that isn't his. */
   readonly phish: readonly Point[]
   readonly rocks: readonly Point[]
+  /** The practice dummies in the Knights' training yard. A sword strike on one is a drill. */
+  readonly dummies: readonly Point[]
   readonly chest: Point
   /** One perch for each of the Aviary's tools, in open ground: no wall or gate stands around any of them. */
   readonly perches: readonly Perch[]
@@ -321,6 +354,8 @@ export interface World {
   readonly owlSpots: readonly Point[]
   /** The cage Mochi's owl is kept in until the Falconer's owl has it opened. The cage stays, empty. */
   readonly mochisOwl: Point
+  /** The perch inside the Scholar's Tower where the Captain's owl sits while the Scholar works. Nobody can walk to it. */
+  readonly scholarsPerch: Point
   /** Where a game saved somewhere the Aviary's grounds no longer have resumes: just inside the keep. */
   readonly aviaryEntry: Point
   /** Top-left tile of the 2x2 fountain. */
@@ -336,9 +371,15 @@ export type Region =
   | 'Library Quarter'
   | 'The Aviary'
   | 'The Eyrie'
+  | "The Knights' Grounds"
+
+/** Whether a tile lies inside the Knights' Grounds: below the Eyrie, and above the last wall. */
+export const inGrounds = (point: Point) => point.y > GROUNDS_WALL && point.y < CHAMPION_WALL
 
 export function regionAt(point: Point): Region {
   if (inHouse(point) || same(point, HOUSE.door)) return 'Your House'
+
+  if (point.y > GROUNDS_WALL) return "The Knights' Grounds"
 
   if (point.y > EYRIE_WALL) return 'The Eyrie'
 
@@ -380,7 +421,7 @@ export function buildWorld(): World {
   fill(0, 0, 0, MAP_HEIGHT - 1, TILE.tree)
   fill(MAP_WIDTH - 1, 0, MAP_WIDTH - 1, MAP_HEIGHT - 1, TILE.tree)
   fill(0, 17, 16, 17, TILE.wall)
-  fill(16, 0, 16, MAP_HEIGHT - 1, TILE.wall)
+  fill(16, 0, 16, GROUNDS_WALL, TILE.wall)
   fill(17, 17, 38, 17, TILE.wall)
 
   // Hearth Village: home, the Oracle's temple, a pond.
@@ -509,7 +550,7 @@ export function buildWorld(): World {
   // behind it; east, beyond the keep's gate, lie the Aviary's grounds.
   fill(0, KEEP_WALL, 16, KEEP_WALL, TILE.tree)
   fill(17, KEEP_WALL, MAP_WIDTH - 2, KEEP_WALL, TILE.wall)
-  fill(1, KEEP_WALL + 1, 15, MAP_HEIGHT - 2, TILE.tree)
+  fill(1, KEEP_WALL + 1, 15, GROUNDS_WALL - 1, TILE.tree)
 
   // The Aviary's grounds: open ground from the keep down to the last wall. A road runs past the Falconer,
   // east, then south to the Eyrie's gate. The perches stand in the open, so only policy keeps an owl off one.
@@ -560,6 +601,76 @@ export function buildWorld(): World {
     TILE.flowers,
   )
 
+  // The Eyrie's gate leads on: its far end is chapter three's gate, and the Knights' Grounds lie beyond it.
+  fill(1, GROUNDS_WALL, MAP_WIDTH - 2, GROUNDS_WALL, TILE.wall)
+  fill(ROAD_X, EYRIE_WALL + 3, ROAD_X, GROUNDS_WALL - 1, TILE.cobble)
+
+  // The Knights' Grounds, chapter three: a clearing below the Eyrie. The training yard lies near the gate, and
+  // the Scholar's Tower, whose door only the Captain's papers open, far from it. The last wall closes the clearing, with the quest's end behind it.
+  fill(ROAD_X, GROUNDS_WALL + 1, ROAD_X, CHAMPION_WALL - 1, TILE.cobble)
+  fill(9, GROUNDS_ROAD_ROW, ROAD_X - 1, GROUNDS_ROAD_ROW, TILE.cobble)
+  fill(9, GROUNDS_ROAD_ROW + 1, 9, 59, TILE.cobble)
+  fill(1, CHAMPION_WALL, MAP_WIDTH - 2, CHAMPION_WALL, TILE.wall)
+  fill(ROAD_X, CHAMPION_WALL + 1, ROAD_X, CHAMPION_WALL + 2, TILE.cobble)
+  // The barracks, where a knight can sleep.
+  room(2, 50, 6, 53)
+  set(4, 53, TILE.floor)
+  set(BEDS.barracks.x, BEDS.barracks.y, TILE.bed)
+  // The yard: a walled court of packed earth with five dummies in it, so nothing from the grounds wanders in while a
+  // knight drills. Its door faces the road, and the barracks opens into it.
+  room(2, 54, 8, 62)
+  fill(3, 55, 7, 61, TILE.path)
+  set(8, 57, TILE.path)
+  set(4, 54, TILE.floor)
+  each(
+    [
+      [4, 64],
+      [7, 63],
+      [3, 63],
+      [13, 55],
+      [14, 58],
+      [12, 50],
+      [22, 55],
+      [33, 58],
+      [24, 64],
+      [35, 67],
+      [20, 68],
+    ],
+    TILE.tree,
+  )
+  each(
+    [
+      [11, 54],
+      [13, 60],
+      [5, 63],
+      [8, 64],
+      [31, 54],
+      [25, 61],
+    ],
+    TILE.flowers,
+  )
+
+  // The Scholar's Tower, in the far corner of the grounds from the training yard. Its one door faces the road and
+  // has a guard; the route behind the door admits only the Captain's papers, and the Captain never comes.
+  room(31, 61, 36, 66)
+  fill(29, 64, 30, 64, TILE.cobble)
+
+  each(
+    [
+      [31, 61],
+      [33, 61],
+      [34, 61],
+      [36, 61],
+      [31, 66],
+      [36, 66],
+    ],
+    TILE.tower,
+  )
+
+  // A perch beside the Scholar, inside the tower: the owl sits there while the Scholar reads its papers.
+  const scholarsPerch = { x: 35, y: 63 }
+  set(scholarsPerch.x, scholarsPerch.y, TILE.perchIndoors)
+
   // The falconer's hut, north of the road, with a guest bed.
   room(30, 30, 34, 32)
   set(32, 32, TILE.floor)
@@ -590,7 +701,11 @@ export function buildWorld(): World {
     { x: 33, y: 20, zoneId: 'library', signId: 'library', ...enter, exitZoneId: 'town' },
     { x: 29, y: 24, zoneId: 'scriptorium', signId: 'scriptorium', ...enter, exitZoneId: 'library' },
     { x: 21, y: KEEP_WALL, zoneId: 'keep', signId: 'keep', ...enter, exitZoneId: 'town' },
-    { x: 28, y: EYRIE_WALL, zoneId: 'eyrie', signId: 'eyrie', ...enter, exitZoneId: 'keep' },
+    { x: ROAD_X, y: EYRIE_WALL, zoneId: 'eyrie', signId: 'eyrie', ...enter, exitZoneId: 'keep' },
+    { x: ROAD_X, y: GROUNDS_WALL, zoneId: 'grounds', signId: 'grounds', ...enter, exitZoneId: 'eyrie' },
+    { x: ROAD_X, y: CHAMPION_WALL, zoneId: 'champion', signId: 'champion', ...enter, exitZoneId: 'grounds' },
+    // The tower's door, on its west wall. Its guard stands on the road side, where the sign is.
+    { x: 31, y: 64, zoneId: 'tower', signId: 'tower', ...enter, exitZoneId: 'grounds' },
   ]
 
   for (const gate of gates) set(gate.x, gate.y, TILE.gateClosed)
@@ -606,6 +721,11 @@ export function buildWorld(): World {
     { x: 29, y: EYRIE_WALL - 1, signId: 'eyrie' },
     // The Aviary's sign shows the MCP server's route and lists its tools; no gate stands beside it.
     { x: 20, y: 31, signId: 'aviary' },
+    { x: ROAD_X + 1, y: GROUNDS_WALL - 1, signId: 'grounds' },
+    { x: ROAD_X + 1, y: CHAMPION_WALL - 1, signId: 'champion' },
+    // The door's sign shows the door's route; the tower's own sign beside it shows the MCP route behind it, like the Aviary's.
+    { x: 30, y: 65, signId: 'tower' },
+    { x: 30, y: 63, signId: 'scribe' },
   ]
 
   // A sign takes on the ground it stands on, so one inside a building stands on its floor, not grass.
@@ -619,6 +739,16 @@ export function buildWorld(): World {
 
   for (const rock of rocks) set(rock.x, rock.y, TILE.rock)
 
+  const dummies = [
+    { x: 4, y: 56 },
+    { x: 7, y: 56 },
+    { x: 5, y: 58 },
+    { x: 4, y: 60 },
+    { x: 7, y: 60 },
+  ]
+
+  for (const dummy of dummies) set(dummy.x, dummy.y, TILE.dummy)
+
   const chest = { x: 33, y: 4 }
   set(chest.x, chest.y, TILE.chest)
   set(31, 4, TILE.anvil)
@@ -631,6 +761,7 @@ export function buildWorld(): World {
     gates,
     signs,
     rocks,
+    dummies,
     chest,
     perches,
     owlSpots: [
@@ -640,6 +771,7 @@ export function buildWorld(): World {
       { x: 31, y: 35 },
     ],
     mochisOwl: { x: 37, y: 41 },
+    scholarsPerch,
     aviaryEntry: { x: 21, y: 31 },
     fountain,
     npcs: [
@@ -655,8 +787,13 @@ export function buildWorld(): World {
       { x: 23, y: 32, npcId: 'falconer' },
       // The keeper stands beside the cage, key in hand.
       { x: 36, y: 41, npcId: 'keeper' },
-      // Mochi waits in the Eyrie, at the end of the path from its gate.
-      { x: 28, y: 46, npcId: 'friend' },
+      // Mochi waits in the Eyrie, on the grass beside the path from its gate: the path is one tile wide, so
+      // Mochi standing on it would block a player who stops to talk.
+      { x: 30, y: 46, npcId: 'friend' },
+      // The Captain runs the training yard, and stands inside its walls.
+      { x: 6, y: 57, npcId: 'yardCaptain' },
+      // The Scholar writes deeds in the tower, behind its guarded door.
+      { x: 34, y: 63, npcId: 'scholar' },
     ],
     bots: [
       { x: 10, y: 2 },
@@ -664,6 +801,12 @@ export function buildWorld(): World {
       { x: 12, y: 14 },
       { x: 5, y: 16 },
       { x: 13, y: 6 },
+    ],
+    armoured: [
+      { x: 12, y: 53 },
+      { x: 13, y: 57 },
+      { x: 11, y: 59 },
+      { x: 6, y: 65 },
     ],
     phish: [
       { x: 7, y: 4 },

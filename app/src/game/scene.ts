@@ -8,8 +8,20 @@ import { KNIGHT_QUOTA, defeated, hasSteel, type MonsterKind } from './quest-mach
 import { houseStage, type HouseStage } from './house-machine.ts'
 import { mochisOwlFound, owlAtLeast, owlStage } from './owl-machine.ts'
 import { catchOwl, readAviarySign, visitCage, visitPerch } from './owl-story.ts'
+import { drillDummy } from './skills-story.ts'
+import {
+  SPIN_COOLDOWN_MS,
+  SPIN_KEY,
+  DEMO_SPIN_MS,
+  SPIN_MS,
+  canSpin,
+  spinDamage,
+  spinTiles,
+  swordDamage,
+  turnsAside,
+} from './spin.ts'
 import { OWL_TOOLS } from './owl.ts'
-import { CAGE_FLIGHT_MS, FLIGHT_MS, type PerchPhase } from './perch.ts'
+import { CAGE_FLIGHT_MS, FLIGHT_MS, TOWER_FLIGHT_MS, type PerchPhase } from './perch.ts'
 import {
   currentLetter,
   enterHouse,
@@ -55,6 +67,7 @@ import {
   WALKABLE,
   isFountain,
   buildWorld,
+  inGrounds,
   inHouse,
   goesToBed,
   nearestBed,
@@ -90,7 +103,7 @@ const DIR_KEYS: Record<Dir, readonly string[]> = {
   right: ['RIGHT', 'D'],
 }
 
-type Action = Dir | 'interact' | 'attack'
+type Action = Dir | 'interact' | 'attack' | 'spin'
 
 const KEY_ACTIONS = new Map<string, Action>([
   ['ArrowUp', 'up'],
@@ -105,6 +118,7 @@ const KEY_ACTIONS = new Map<string, Action>([
   ['Enter', 'interact'],
   ['Space', 'attack'],
   ['KeyJ', 'attack'],
+  [SPIN_KEY.code, 'spin'],
 ])
 
 const DIRS: readonly Dir[] = ['down', 'up', 'right', 'left']
@@ -132,6 +146,7 @@ const ITEM = {
   cageOpen: 15,
   keeperNo: 16,
   keeperYes: 17,
+  deedScroll: 18,
 }
 
 /** Each kind of owl's frames: sitting, and with its wings up and down, which a flight swaps to make it flap. */
@@ -160,6 +175,9 @@ const FALCONERS_GLOVE = { x: -6, y: 0 }
 
 /** Mochi's owl flies to Mochi once the dog carrying it is within this many tiles. */
 const MOCHIS_OWL_REACH = 2
+
+/** How far the Scholar leans toward the owl on the perch to tie the deed on, in the game's pixels. */
+const SCHOLAR_LEAN = 5
 
 /** The owl hops away when the player comes within this many tiles of it, and how long and high a hop is. */
 const OWL_SHY = { tiles: 2, ms: 520, lift: 18 }
@@ -290,8 +308,15 @@ const NEW_LOAF_MS = 90_000
 const CRUMB_FRAMES = 5
 
 /** Each kind's first frame in items.png (two frames each), hit points and name. */
-const MONSTER: Record<MonsterKind, { readonly frame: number; readonly hp: number; readonly name: string }> = {
+/** Chapter three's armoured slime is the bot slime in steel grey. It isn't a chapter-one kind, so it never counts for the Captain. */
+type MonsterType = MonsterKind | 'armoured'
+
+const MONSTER: Record<
+  MonsterType,
+  { readonly frame: number; readonly hp: number; readonly name: string; readonly tint?: number }
+> = {
   bot: { frame: 3, hp: 2, name: 'Bot slime' },
+  armoured: { frame: 3, hp: 4, name: 'Armoured slime', tint: 0x8fa3b8 },
 }
 
 /**
@@ -330,9 +355,9 @@ interface Fish {
 }
 
 interface Monster {
-  readonly kind: MonsterKind
-  /** Field monsters roam the fields; one Pomerium let into the player's house stays inside it. */
-  home: 'fields' | 'house'
+  readonly kind: MonsterType
+  /** Field monsters roam the fields, armoured ones the Knights' Grounds; one Pomerium let into the player's house stays inside it. */
+  home: 'fields' | 'grounds' | 'house'
   readonly sprite: Phaser.GameObjects.Sprite
   x: number
   y: number
@@ -465,13 +490,27 @@ export class KingdomScene extends Phaser.Scene {
   private cage: Phaser.GameObjects.Image | undefined
   /** The Falconer's owl in flight. On the glove it is part of the Falconer's own picture. */
   private falconersOwl: Phaser.GameObjects.Image | undefined
+  /** The swordsman's deed, tied to the Captain's owl's leg once the Scholar has written it, until it is home. */
+  private deedScroll: Phaser.GameObjects.Image | undefined
   /** How far the Falconer's owl's errand had got when the scene last looked. */
   private cagePhase: 'out' | 'opening' | 'back' | 'done' | null = null
+  /** Which way the Captain's owl is flying to or from the Scholar's Tower, as the scene last saw it. */
+  private scholarPhase: 'out' | 'tying' | 'toCaptain' | 'handOver' | 'toPlayer' | 'back' | null = null
   private monsters: Monster[] = []
+  /** The armoured slimes appear once the spin is learned; see spawnArmoured. */
+  private armouredSpawned = false
   private fish: Fish[] = []
   private phish: Phish[] = []
   private shake: Phaser.Time.TimerEvent | undefined
-  private seen = { interact: 0, attack: 0 }
+  private seen = { interact: 0, attack: 0, spin: 0 }
+
+  /** The scene's clock time from which the next spin is allowed. */
+  private spinReadyAt = 0
+  /** How many of the Captain's "show me" spins the scene has done, and whether the last frame had a spin ready. */
+  private spinsShown = 0
+  private spinWasReady: boolean | null = null
+  /** Set while the character turns through all four ways during a spin, so standing idle doesn't undo it. */
+  private turning = false
 
   /** While the dog sleeps in a bed: where, the night's dimming and the Zs above them. */
   private sleepers: { bed: Point; zs: Phaser.GameObjects.Text[] } | undefined
@@ -479,6 +518,7 @@ export class KingdomScene extends Phaser.Scene {
   /** The night's dimming, while the game waits for Pomerium to hear of new claims. */
   private nightDim: Phaser.GameObjects.Rectangle | undefined
   private pending = new Set<Action>()
+  private lastArmourHint = 0
   private lastRockHint = 0
   /** The Oracle, appearing beside the player to sign them in again with new claims. */
   private visitingOracle: Phaser.GameObjects.Sprite | undefined
@@ -532,7 +572,7 @@ export class KingdomScene extends Phaser.Scene {
     this.pos = { x: progress.x, y: progress.y }
     this.previous = this.pos
     this.dir = progress.dir
-    this.seen = { interact: controls.interact, attack: controls.attack }
+    this.seen = { interact: controls.interact, attack: controls.attack, spin: controls.spin }
 
     for (const rock of progress.brokenRocks) {
       const [x = 0, y = 0] = rock.split(',').map(Number)
@@ -590,19 +630,12 @@ export class KingdomScene extends Phaser.Scene {
         repeat: -1,
       })
 
-    const spawn = (kind: MonsterKind) => (spot: Point) => ({
-      kind,
-      sprite: this.add.sprite(center(spot.x), center(spot.y), 'items', MONSTER[kind].frame).play(kind),
-      home: 'fields' as const,
-      x: spot.x,
-      y: spot.y,
-      hp: MONSTER[kind].hp,
-      nextMoveAt: 0,
-      moving: false,
-      held: false,
-    })
+    this.monsters = this.world.bots.map((spot) => this.spawnMonster('bot', spot))
 
-    this.monsters = this.world.bots.map(spawn('bot'))
+    // The armoured slimes wait for the spin, since a plain sword can't hurt them: a knight who hasn't learned it
+    // must never meet one while training.
+    this.armouredSpawned = false
+    this.spawnArmoured()
 
     this.phish = this.world.phish.flatMap((spot, index) =>
       progress.phishTurnedAway.includes(index)
@@ -653,8 +686,10 @@ export class KingdomScene extends Phaser.Scene {
       .image(center(lost.x), center(lost.y), 'items', mochisOwlFound() ? ITEM.cageOpen : ITEM.cage)
       .setDepth(13)
     this.falconersOwl = this.add.image(0, 0, 'items', ITEM.owl).setDepth(14).setVisible(false)
+    // Over the owl that carries it, which flies at depth 12.
+    this.deedScroll = this.add.image(0, 0, 'items', ITEM.deedScroll).setDepth(13).setVisible(false)
     this.perchOwl()
-    // A game saved beside Mochi, or after the quest's end, starts with their owl already back with them.
+    // A game saved beside Mochi, or after chapter two's end, starts with their owl already back with them.
     this.homeMochisOwl({ fly: false })
 
     this.cameras.main.setBounds(0, 0, MAP_WIDTH * T, MAP_HEIGHT * T)
@@ -727,7 +762,7 @@ export class KingdomScene extends Phaser.Scene {
 
     const away = Math.max(Math.abs(mochi.x - this.pos.x), Math.abs(mochi.y - this.pos.y))
 
-    if (away > MOCHIS_OWL_REACH && owlStage() !== 'triumphant') return
+    if (away > MOCHIS_OWL_REACH && owlStage() !== 'reunited') return
 
     const seat = { x: center(mochi.x) + MOCHIS_OWL_SEAT.x, y: center(mochi.y) + MOCHIS_OWL_SEAT.y }
 
@@ -812,6 +847,109 @@ export class KingdomScene extends Phaser.Scene {
 
       this.glide(falconersOwl, () => glove, OWL_FLIGHT.homeMs, curve, land)
     }
+  }
+
+  /**
+   * Flies the player's owl to the Scholar's Tower when the Captain sends it, and back to the dog's shoulder once
+   * the deed is on it. The game follows the owl there and back. The flight is motion, so it is opt-in: without it
+   * the owl stays on the dog's shoulder, and the story simply doesn't wait.
+   */
+  private syncScholarsOwl() {
+    const phase = quest.get().scholarsOwl
+
+    if (phase === this.scholarPhase) return
+    this.scholarPhase = phase
+
+    const { owl, player } = this
+
+    if (!owl || !player || !matchMedia('(prefers-reduced-motion: no-preference)').matches) return
+
+    // The perch beside the Scholar, inside the tower, where the owl sits while the deed is written.
+    const perch = () => this.barOf(this.world.scholarsPerch)
+    const curve = { lift: OWL_FLIGHT.lift, sway: OWL_FLIGHT.swoop }
+
+    if (phase === 'out') {
+      this.owlAloft = true
+      this.pan(perch, TOWER_FLIGHT_MS.out)
+      this.glide(owl, perch, TOWER_FLIGHT_MS.out, curve)
+    } else if (phase === 'tying') {
+      this.tieDeedOn(owl)
+    } else if (phase === 'toCaptain') {
+      // To the Captain's shoulder, where the owl waits while the Captain takes the deed from its leg.
+      const captain = this.npcs.find((npc) => npc.npcId === 'yardCaptain')
+
+      const shoulder = () => ({
+        x: (captain?.sprite.x ?? player.x) + OWL_SEAT.x,
+        y: (captain?.sprite.y ?? player.y) + OWL_SEAT.y,
+      })
+
+      this.pan(shoulder, TOWER_FLIGHT_MS.toCaptain)
+      this.glide(owl, shoulder, TOWER_FLIGHT_MS.toCaptain, { ...curve, sway: -curve.sway })
+    } else if (phase === 'handOver') {
+      this.deedScroll?.setVisible(false)
+    } else if (phase === 'toPlayer') {
+      this.pan(() => player, TOWER_FLIGHT_MS.toPlayer)
+
+      this.glide(
+        owl,
+        () => ({ x: player.x + OWL_SEAT.x, y: player.y + OWL_SEAT.y }),
+        TOWER_FLIGHT_MS.toPlayer,
+        { lift: curve.lift / 2, sway: 0 },
+        () => {
+          this.owlAloft = false
+        },
+      )
+    } else if (phase === 'back') {
+      this.pan(() => player, TOWER_FLIGHT_MS.back)
+
+      this.glide(
+        owl,
+        () => ({ x: player.x + OWL_SEAT.x, y: player.y + OWL_SEAT.y }),
+        TOWER_FLIGHT_MS.back,
+        { ...curve, sway: -curve.sway },
+        () => {
+          this.owlAloft = false
+          this.deedScroll?.setVisible(false)
+        },
+      )
+    } else {
+      // Home, or the errand came to nothing: the owl is back on the shoulder and the view is on the dog.
+      this.owlAloft = false
+      this.deedScroll?.setVisible(false)
+      this.follow()
+    }
+  }
+
+  /**
+   * The Scholar leans over to the owl on the perch and ties the deed to its leg: the Scholar nods in to the owl
+   * and back, and the scroll pops onto the leg. It stays there, and the owl carries it all the way home.
+   */
+  private tieDeedOn(owl: Phaser.GameObjects.Image) {
+    const scroll = this.deedScroll
+    const scholar = this.npcs.find((npc) => npc.npcId === 'scholar')
+
+    if (!scroll) return
+
+    scroll.setPosition(owl.x, owl.y).setVisible(true).setScale(0)
+    this.tweens.add({
+      targets: scroll,
+      scale: 1,
+      duration: TOWER_FLIGHT_MS.tie / 2,
+      delay: TOWER_FLIGHT_MS.tie / 4,
+    })
+
+    if (!scholar) return
+
+    const home = center(scholar.x)
+
+    this.tweens.add({
+      targets: scholar.sprite,
+      x: home + SCHOLAR_LEAN,
+      duration: TOWER_FLIGHT_MS.tie / 4,
+      yoyo: true,
+      hold: TOWER_FLIGHT_MS.tie / 4,
+      onComplete: () => scholar.sprite.setX(home),
+    })
   }
 
   /**
@@ -1091,14 +1229,20 @@ export class KingdomScene extends Phaser.Scene {
   override update(time: number) {
     this.syncFlight()
     this.syncCageErrand()
+    this.syncScholarsOwl()
+    this.syncSpinShow(time)
+
+    if (this.deedScroll?.visible && this.owl) this.deedScroll.setPosition(this.owl.x, this.owl.y)
+
     this.carryBirds()
     const { controls, inputResumesAt } = quest.get()
     const pending = this.pending
     this.pending = new Set()
     const interact = pending.has('interact') || controls.interact > this.seen.interact
     const attack = pending.has('attack') || controls.attack > this.seen.attack
+    const spin = pending.has('spin') || controls.spin > this.seen.spin
     const tapped = DIRS.find((dir) => pending.has(dir))
-    this.seen = { interact: controls.interact, attack: controls.attack }
+    this.seen = { interact: controls.interact, attack: controls.attack, spin: controls.spin }
     this.syncOracle()
     this.syncNight()
 
@@ -1121,6 +1265,8 @@ export class KingdomScene extends Phaser.Scene {
 
       return
     }
+
+    if (spin && this.trySpin(time)) return
 
     if (attack) {
       this.swing()
@@ -1150,7 +1296,7 @@ export class KingdomScene extends Phaser.Scene {
   }
 
   private idle() {
-    if (this.mode.walking()) return
+    if (this.mode.walking() || this.turning) return
     this.player?.anims.stop()
     this.player?.setFrame(DOG_FRAME[this.dir])
   }
@@ -1718,11 +1864,14 @@ export class KingdomScene extends Phaser.Scene {
     const base = SWORD_ANGLE[this.dir]
     const frame = hasSteel() ? ITEM.swordSteel : ITEM.swordWood
     this.tweens.killTweensOf(sword)
+    this.lunge(step)
 
     if (step.x !== 0) {
-      // Facing sideways, a straight thrust in front of the dog reads well.
+      // Facing sideways, a straight thrust in front of the dog reads well. Facing left, the sword is mirrored
+      // rather than only turned, so its lit edge stays on top and the blade is as bright as it is facing right.
       sword
         .setFrame(frame)
+        .setFlip(this.dir === 'left', false)
         .setOrigin(0.5, 0.5)
         .setAngle(base)
         .setPosition(center(this.pos.x) + step.x * 11, center(this.pos.y))
@@ -1734,6 +1883,7 @@ export class KingdomScene extends Phaser.Scene {
       // so it never points out of the dog's middle.
       sword
         .setFrame(frame)
+        .setFlip(false, false)
         .setOrigin(0.5, SWORD_GRIP)
         .setAngle(base + SWING.from)
         .setPosition(center(this.pos.x) - step.y * 6, center(this.pos.y) + step.y * 3)
@@ -1751,7 +1901,8 @@ export class KingdomScene extends Phaser.Scene {
     const monster = this.monsters.find((candidate) => same(candidate, target))
 
     if (monster) {
-      this.hitMonster(monster, hasSteel() ? 2 : 1)
+      if (turnsAside(monster.kind === 'armoured', false)) this.turnAside(monster)
+      else this.hitMonster(monster, swordDamage(hasSteel()))
 
       return
     }
@@ -1761,6 +1912,12 @@ export class KingdomScene extends Phaser.Scene {
         "The robed figure steps back from your swing, smiling. You can't fight a phish, only refuse it.",
         'info',
       )
+
+      return
+    }
+
+    if (this.tileAt(target) === TILE.dummy) {
+      this.strikeDummy(target)
 
       return
     }
@@ -1779,6 +1936,176 @@ export class KingdomScene extends Phaser.Scene {
     this.shatterRock(target)
     quest.progress({ brokenRocks: [...quest.get().progress.brokenRocks, keyOf(target)] })
     quest.toast('The steel sword splits the rock.', 'info')
+  }
+
+  /** Starts a spin if the player may: the skill learned, the steel sword in hand and the last spin long past. */
+  private trySpin(time: number) {
+    const unlocked = quest.get().spinUnlocked
+
+    if (!canSpin({ unlocked, steel: hasSteel(), now: time, readyAt: this.spinReadyAt })) return false
+    this.spin(time)
+
+    return true
+  }
+
+  /** The sword sweeps a full circle and strikes every foe on the eight tiles around the player. */
+  private spin(time: number, demo = false) {
+    const sword = this.sword
+
+    if (!sword) return
+    this.spinReadyAt = time + SPIN_COOLDOWN_MS
+    const ms = demo ? DEMO_SPIN_MS : SPIN_MS
+    this.mode.send({ type: 'SWING' })
+    sfx('spin')
+    this.tweens.killTweensOf(sword)
+    const centerX = center(this.pos.x)
+    const centerY = center(this.pos.y)
+
+    if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+      sword
+        .setFrame(ITEM.swordSteel)
+        .setFlip(false, false)
+        .setOrigin(0.5, SWORD_GRIP)
+        .setAngle(0)
+        .setPosition(centerX, centerY)
+        .setDepth(11)
+        .setVisible(true)
+      this.tweens.add({
+        targets: sword,
+        angle: 360,
+        duration: ms,
+        onComplete: () => sword.setVisible(false),
+      })
+      this.turnAround(ms)
+    } else {
+      // No sweep: the blade stands out on all four sides for a moment instead.
+      for (const dir of DIRS) {
+        const step = STEP[dir]
+
+        const blade = this.add
+          .image(centerX + step.x * 11, centerY + step.y * 11, 'items', ITEM.swordSteel)
+          .setAngle(SWORD_ANGLE[dir])
+          .setFlipX(dir === 'left')
+          .setDepth(11)
+
+        this.time.delayedCall(ms, () => blade.destroy())
+      }
+    }
+
+    // The Captain's demonstration is for show: it strikes nothing.
+    if (demo) return
+
+    const reach = spinTiles(this.pos)
+
+    for (const monster of this.monsters.filter((candidate) => reach.some((tile) => same(tile, candidate))))
+      this.hitMonster(monster, spinDamage(true), false)
+  }
+
+  /** The character puts their weight into a swing: a quick step toward the blow and back, with a small dip. */
+  private lunge(step: Point) {
+    const player = this.player
+
+    if (!player || !matchMedia('(prefers-reduced-motion: no-preference)').matches) return
+    const home = { x: center(this.pos.x), y: center(this.pos.y) }
+    this.tweens.killTweensOf(player)
+
+    this.tweens.add({
+      targets: player,
+      x: home.x + step.x * 4,
+      y: home.y + step.y * 4 + 1,
+      duration: 70,
+      yoyo: true,
+      ease: 'Quad.easeOut',
+      onComplete: () => player.setPosition(home.x, home.y),
+    })
+  }
+
+  /** The character turns through all four ways, a quarter of the spin each, and ends facing the way they began. */
+  private turnAround(ms: number) {
+    const player = this.player
+
+    if (!player) return
+    const order: readonly Dir[] = ['up', 'right', 'down', 'left']
+    const start = order.indexOf(this.dir)
+    this.turning = true
+
+    order.forEach((_, i) => {
+      const dir = order[(start + i) % order.length] ?? this.dir
+
+      this.time.delayedCall((i * ms) / order.length, () => player.setFrame(DOG_FRAME[dir]))
+    })
+
+    this.time.delayedCall(ms, () => {
+      this.turning = false
+      player.setFrame(DOG_FRAME[this.dir])
+    })
+  }
+
+  /** A quick white sparkle by the sword hand: the blade is ready to spin, or is about to. */
+  private glint() {
+    if (!this.player || !matchMedia('(prefers-reduced-motion: no-preference)').matches) return
+
+    const star = this.add
+      .star(center(this.pos.x) + 6, center(this.pos.y) - 2, 4, 1, 5, 0xffffff)
+      .setDepth(12)
+      .setScale(0.2)
+
+    this.tweens.add({
+      targets: star,
+      scale: 1.4,
+      alpha: 0,
+      angle: 90,
+      duration: 350,
+      onComplete: () => star.destroy(),
+    })
+  }
+
+  /**
+   * Spins the player on their own when the Captain asks to be shown, and glints whenever a spin becomes ready
+   * again: the moment the skill is learned and after each cooldown, but not on the first frame after a load.
+   */
+  private syncSpinShow(time: number) {
+    const shown = quest.get().spinShow
+
+    if (shown !== this.spinsShown) {
+      this.spinsShown = shown
+      this.glint()
+      this.time.delayedCall(300, () => this.spin(this.time.now, true))
+    }
+
+    const ready = canSpin({
+      unlocked: quest.get().spinUnlocked,
+      steel: hasSteel(),
+      now: time,
+      readyAt: this.spinReadyAt,
+    })
+
+    if (ready && this.spinWasReady === false) this.glint()
+    this.spinWasReady = ready
+  }
+
+  /** The armour turns a plain blow aside: a clang, and the slime isn't hurt. */
+  private turnAside(monster: Monster) {
+    sfx('clang')
+    monster.sprite.setTint(0xffffff)
+    this.time.delayedCall(80, () => monster.sprite.setTint(MONSTER[monster.kind].tint ?? 0xffffff))
+
+    if (performance.now() - this.lastArmourHint < 3000) return
+    this.lastArmourHint = performance.now()
+    quest.toast(
+      'Clang. The sword glances off the armoured slime. A spin might get through, but it will take two.',
+      'info',
+    )
+  }
+
+  /** A sword lands on a practice dummy: it rocks back for a moment, when the player has motion on, and the drill counts. */
+  private strikeDummy(target: Point) {
+    sfx('thud')
+    drillDummy(`${target.x},${target.y}`)
+
+    if (!matchMedia('(prefers-reduced-motion: no-preference)').matches) return
+    this.setTile(target, TILE.dummyHit)
+    this.time.delayedCall(160, () => this.setTile(target, TILE.dummy))
   }
 
   /** Night falls while the store says so, and fades back to day once the session carries the new claims. */
@@ -2927,14 +3254,20 @@ export class KingdomScene extends Phaser.Scene {
     quest.toast('A cracked rock blocks the way. A stronger sword might break it.', 'info')
   }
 
-  private hitMonster(monster: Monster, damage: number) {
+  /** A blow takes hit points off; a sword's knocks the monster back a tile, a spin's doesn't (it hits from every side). */
+  private hitMonster(monster: Monster, damage: number, knockback = true) {
     monster.hp -= damage
     buzz(15)
     sfx(monster.hp > 0 ? 'slimeHit' : 'slimePop')
     monster.sprite.setTint(0xffffff)
-    this.time.delayedCall(120, () => monster.sprite.clearTint())
+    this.time.delayedCall(120, () => monster.sprite.setTint(MONSTER[monster.kind].tint ?? 0xffffff))
 
     if (monster.hp > 0) {
+      // A spin cracks the armour but doesn't break it, and the player is told to go again.
+      if (monster.kind === 'armoured' && !knockback)
+        quest.toast('The spin cracks its armour. One more spin.', 'info')
+
+      if (!knockback) return
       const back = { x: monster.x + STEP[this.dir].x, y: monster.y + STEP[this.dir].y }
 
       if (this.monsterCanEnter(monster, back)) this.moveMonster(monster, back)
@@ -2957,6 +3290,13 @@ export class KingdomScene extends Phaser.Scene {
       return
     }
 
+    // The armoured slimes are chapter three's: they never count toward the Captain's quota.
+    if (monster.kind === 'armoured') {
+      quest.toast('Armoured slime defeated.', 'info')
+
+      return
+    }
+
     quest.send({ type: 'MONSTER_DEFEATED', kind: monster.kind })
     const count = Math.min(defeated()[monster.kind], KNIGHT_QUOTA)
     quest.toast(
@@ -2965,9 +3305,15 @@ export class KingdomScene extends Phaser.Scene {
     )
   }
 
-  /** Bot slimes walk the fields and stay out of the water; one let into the house stays inside. */
+  /** Bot slimes walk the fields and stay out of the water; one let into the house stays inside. Armoured ones keep to the grounds. */
   private monsterCanEnter(monster: Monster, p: Point) {
-    const area = monster.home === 'house' ? inHouse(p) : inFields(p) && !inHouse(p)
+    const areas = new Map<Monster['home'], boolean>([
+      ['house', inHouse(p)],
+      ['grounds', inGrounds(p)],
+      ['fields', inFields(p) && !inHouse(p)],
+    ])
+
+    const area = areas.get(monster.home)
 
     return area && WALKABLE.has(this.tileAt(p)) && !this.occupied(p) && !same(p, this.pos)
   }
@@ -2988,7 +3334,34 @@ export class KingdomScene extends Phaser.Scene {
   }
 
   /** Each monster drifts at random, or heads for the player when near; stepping into the player bites. */
+  /** One monster on a tile: the bot slimes of the fields or an armoured slime of the grounds. */
+  private spawnMonster(kind: MonsterType, spot: Point): Monster {
+    return {
+      kind,
+      sprite: this.add
+        .sprite(center(spot.x), center(spot.y), 'items', MONSTER[kind].frame)
+        .play(kind)
+        .setTint(MONSTER[kind].tint ?? 0xffffff),
+      home: kind === 'armoured' ? ('grounds' as const) : ('fields' as const),
+      x: spot.x,
+      y: spot.y,
+      hp: MONSTER[kind].hp,
+      nextMoveAt: 0,
+      moving: false,
+      held: false,
+    }
+  }
+
+  /** Puts the armoured slimes in the grounds, once, when the player has learned the spin that can hurt them. */
+  private spawnArmoured() {
+    if (this.armouredSpawned || !quest.get().spinUnlocked) return
+    this.armouredSpawned = true
+    this.monsters.push(...this.world.armoured.map((spot) => this.spawnMonster('armoured', spot)))
+  }
+
   private updateMonsters(time: number) {
+    this.spawnArmoured()
+
     for (const monster of this.monsters) {
       if (monster.held || monster.moving || time < monster.nextMoveAt) continue
       monster.nextMoveAt = time + 600 + Math.random() * 700

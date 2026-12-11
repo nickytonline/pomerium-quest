@@ -204,8 +204,8 @@ export const policyDocument = (rules: readonly PolicyRule[]) =>
 export function routeYaml(zone: Zone, origin: string, upstream: string): string {
   return [
     `- from: ${origin}`,
-    // An MCP server has its whole host, so there is no prefix to match.
-    ...(zone.host ? [] : [`  prefix: ${zone.prefix}`]),
+    // An MCP server has its whole host, so there is no prefix to match, unless another route shares the host.
+    ...(zone.host && !zone.sharesHost ? [] : [`  prefix: ${zone.prefix}`]),
     `  to: ${upstream}`,
     ...(zone.mcp ? [`  mcp:`, `    ${zone.mcp}: {}`] : []),
     `  pass_identity_headers: true`,

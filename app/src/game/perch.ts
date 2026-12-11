@@ -19,10 +19,17 @@ export const FALCONER: Visitor = {
 /** What a tool call carries besides the tool's name. Only the scouting errand takes anything. */
 export type OwlArgs = { readonly mochisOwl?: MochisOwlAt | undefined }
 
-/** What the owl is sent to do: list the Aviary's tools, or call one. */
+/**
+ * What the owl is sent to do: list the Aviary's tools, or call one; or, in chapter three, ask the Scribe's
+ * Tower for the roll of skills it may see (`skills/list`), or for one of them by its URI (`skills/get`).
+ */
 export type OwlCall =
   | { readonly method: 'tools/list' }
   | { readonly method: 'tools/call'; readonly tool: OwlTool; readonly args?: OwlArgs | undefined }
+  | { readonly method: 'skills/list' }
+  | { readonly method: 'skills/get'; readonly uri: string }
+  /** The text of a skill's file, such as its SKILL.md: what the roll's digest is checked against. */
+  | { readonly method: 'resources/read'; readonly uri: string }
 
 // Type aliases (not interfaces) so a flight stays assignable to the server's Json response type.
 export type ToolInfo = {
@@ -76,3 +83,18 @@ export const FLIGHT_MS = { out: 1000, away: 1100, heard: 1000, call: 400, back: 
  * head, or the key in the lock), and back again. The game follows the owl all the way, so these are longer.
  */
 export const CAGE_FLIGHT_MS = { out: 1800, keeper: 1200, back: 1800 } as const
+
+/**
+ * How long the Captain's owl takes to fly across the grounds to the Scholar's Tower, how long the Scholar takes to
+ * tie the deed to its leg once it is there, how long it takes to fly back to the Captain's shoulder with it, how
+ * long the Captain takes to untie it, how long the owl takes to hop from the Captain's shoulder to the player's,
+ * and how long it takes to fly home when an errand comes to nothing.
+ */
+export const TOWER_FLIGHT_MS = {
+  out: 2400,
+  tie: 1600,
+  toCaptain: 2400,
+  handOver: 1400,
+  toPlayer: 900,
+  back: 2400,
+} as const
