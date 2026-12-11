@@ -20,4 +20,7 @@ You need the steel sword. The wooden one is too light to spin.
 3. Every foe within reach of the blade is struck at once, from every side.
 
 After a spin you need a moment to catch your breath, so choose when to use it. It is best when you are
-surrounded. Armoured slimes turn a plain sword blow aside, but a spin gets through. It takes two spins to bring one down.
+surrounded.
+
+Armoured slimes turn a plain sword blow aside, but a spin gets through. One spin cracks their armour, and
+it takes two spins to bring one down.

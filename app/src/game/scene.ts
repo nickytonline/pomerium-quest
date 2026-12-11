@@ -2092,7 +2092,10 @@ export class KingdomScene extends Phaser.Scene {
 
     if (performance.now() - this.lastArmourHint < 3000) return
     this.lastArmourHint = performance.now()
-    quest.toast('Clang. The sword glances off the armoured slime. A spin might get through.', 'info')
+    quest.toast(
+      'Clang. The sword glances off the armoured slime. A spin might get through, but it will take two.',
+      'info',
+    )
   }
 
   /** A sword lands on a practice dummy: it rocks back for a moment, when the player has motion on, and the drill counts. */
@@ -3260,6 +3263,10 @@ export class KingdomScene extends Phaser.Scene {
     this.time.delayedCall(120, () => monster.sprite.setTint(MONSTER[monster.kind].tint ?? 0xffffff))
 
     if (monster.hp > 0) {
+      // A spin cracks the armour but doesn't break it, and the player is told to go again.
+      if (monster.kind === 'armoured' && !knockback)
+        quest.toast('The spin cracks its armour. One more spin.', 'info')
+
       if (!knockback) return
       const back = { x: monster.x + STEP[this.dir].x, y: monster.y + STEP[this.dir].y }
 

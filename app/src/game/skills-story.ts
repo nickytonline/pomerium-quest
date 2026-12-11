@@ -425,7 +425,7 @@ function spinLesson(text: string | null): Page[] {
     return [
       {
         who: 'Captain',
-        text: `Now the spin. With the steel sword in hand, press ${SPIN_KEY.name} (or tap C on a touch screen) and your blade sweeps all the way around you.`,
+        text: `Now the spin. With the steel sword in hand, press ${SPIN_KEY.name} (or tap C on a touch screen) and your blade sweeps all the way around you. Armoured slimes turn a plain blow aside, but a spin gets through, and it takes two.`,
       },
     ]
   }
