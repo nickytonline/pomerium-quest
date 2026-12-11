@@ -54,15 +54,15 @@ tools):
 Chapter three, the Knights' Grounds, lies beyond the Eyrie and is about skills. A skill is written guidance an MCP server hands an agent,
 and which skills the owl is shown depends on who Pomerium says is asking:
 
-| In the grounds                                                 | In Pomerium                                                                                                  |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| The grounds' gate lets in whoever finished chapter two         | One route, one `and` rule: the Eyrie's five checks, from the keep's three to `falconers` and `keyholders`    |
-| Strike five practice dummies and the Captain vouches for you   | The Oracle adds you to `swordsmen`: a claim about who you are, not yet something you can do                  |
-| The owl comes back from the Scholar's Tower empty-handed       | The session still holds the old claims, so the server's roll for that token is empty: a refresh, again       |
-| The Scholar shows your owl the swordsman's deed, and only that | The server filters skills by the `groups` claim in the JWT Pomerium signed: the claim is authorization       |
-| The Captain checks the deed's seal, and you break it           | The roll lists a SHA-256 digest; the host checks the fetched text against it before trusting the skill       |
-| The perch shows what the owl carried and what came back        | The JSON-RPC request, Pomerium's answer (a JSON-RPC error when it refuses), and how the policy was evaluated |
-| The Champion's Gate lets in a swordsman who earned everything  | One route, one `and` rule, six checks: the Eyrie's five and `claim/groups: swordsmen`, not the spin attack   |
+| In the grounds                                                   | In Pomerium                                                                                                  |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| The grounds' gate lets in whoever finished chapter two           | One route, one `and` rule: the Eyrie's five checks, from the keep's three to `falconers` and `keyholders`    |
+| Hit each of the five dummies three times and the Captain vouches | The Oracle adds you to `swordsmen`: a claim about who you are, not yet something you can do                  |
+| The owl comes back from the Scholar's Tower empty-handed         | The session still holds the old claims, so the server's roll for that token is empty: a refresh, again       |
+| The Scholar shows your owl the swordsman's deed, and only that   | The server filters skills by the `groups` claim in the JWT Pomerium signed: the claim is authorization       |
+| The Captain checks the deed's seal, and you break it             | The roll lists a SHA-256 digest; the host checks the fetched text against it before trusting the skill       |
+| The perch shows what the owl carried and what came back          | The JSON-RPC request, Pomerium's answer (a JSON-RPC error when it refuses), and how the policy was evaluated |
+| The Champion's Gate lets in a swordsman who earned everything    | One route, one `and` rule, six checks: the Eyrie's five and `claim/groups: swordsmen`, not the spin attack   |
 
 ## How the game works
 
@@ -229,6 +229,10 @@ second MCP server on the Aviary's host, at `/library`, with a route and policy o
 seal and the spin attack is yours: press K (or tap C) to sweep your sword all the way around you,
 striking every foe on the eight tiles beside you. A spin takes a moment to recover from, needs the steel sword
 and is the only thing that hurts the armoured slimes roaming the grounds; a plain blow glances off their armour.
+
+In the far corner from the yard stands the Scholar's Tower, with one door and a guard on it. The door is a route
+whose only rule is the Captain's email, so no player passes, and the Captain never goes in: the Scholar fastens the
+deed to your owl and the owl carries it out. (The tower's MCP route, which the owl does use, is a separate one.)
 
 At the far end of the grounds stands the Champion's Gate, the last in the kingdom. Like the keep and the Eyrie it
 has one rule and every check must pass: everything the Eyrie asks, and `swordsmen`. It asks for the claim, not for

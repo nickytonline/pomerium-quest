@@ -59,8 +59,9 @@ server is somewhere the player can't just walk to.
   Grounds, far from the yard, at the end of the road. The Scholar, a person who writes every deed (not the `scholars` group, and not a Pomerium claim), keeps it. The tower's door is
   the Pomerium route, and the Scholar reads out only the deeds the owl's token allows.
 - **The Captain dispatches the owl:** "I'll send your owl to the Scholar." The player doesn't operate a perch.
-  The owl flies to the tower, where it asks for the roll (`skills/list`) and then for one deed
-  (`skills/get`), and flies back with it. These are reads, not errands.
+  The owl flies to the tower, where the Scholar reads its token, shows the roll (`skills/list`) and fastens one
+  deed (`skills/get`) to the owl, which flies back with it. These are reads, not errands. In the story the
+  Scholar gives and the owl carries; the calls are the owl's, and the Pomerium tab shows them as that.
 - **The Captain presents the deed** to the player, who is now a swordsman. The Captain checks the seal and
   hands it over, which is the host approving the skill before it activates. The player reads it and the
   skill unlocks.
