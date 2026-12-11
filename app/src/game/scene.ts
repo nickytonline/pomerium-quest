@@ -316,7 +316,7 @@ const MONSTER: Record<
   { readonly frame: number; readonly hp: number; readonly name: string; readonly tint?: number }
 > = {
   bot: { frame: 3, hp: 2, name: 'Bot slime' },
-  armoured: { frame: 3, hp: 3, name: 'Armoured slime', tint: 0x8fa3b8 },
+  armoured: { frame: 3, hp: 4, name: 'Armoured slime', tint: 0x8fa3b8 },
 }
 
 /**

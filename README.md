@@ -228,7 +228,7 @@ Captain checks its seal, a SHA-256 digest from the roll, and you read it and bre
 second MCP server on the Aviary's host, at `/library`, with a route and policy of its own. Break the
 seal and the spin attack is yours: press C (or tap the Spin button) to sweep your sword all the way around you,
 striking every foe on the eight tiles beside you. A spin takes a moment to recover from, needs the steel sword
-and is the only thing that hurts the armoured slimes roaming the grounds; a plain blow glances off their armour.
+and is the only thing that hurts the armoured slimes roaming the grounds; a plain blow glances off their armour, and it takes two spins to bring one down.
 
 In the far corner from the yard stands the Scholar's Tower, with one door and a guard on it. The door is a route
 whose only rule is the Captain's email, so no player passes, and the Captain never goes in: the Scholar fastens the
