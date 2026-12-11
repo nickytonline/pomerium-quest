@@ -1864,6 +1864,7 @@ export class KingdomScene extends Phaser.Scene {
     const base = SWORD_ANGLE[this.dir]
     const frame = hasSteel() ? ITEM.swordSteel : ITEM.swordWood
     this.tweens.killTweensOf(sword)
+    this.lunge(step)
 
     if (step.x !== 0) {
       // Facing sideways, a straight thrust in front of the dog reads well. Facing left, the sword is mirrored
@@ -1998,6 +1999,25 @@ export class KingdomScene extends Phaser.Scene {
 
     for (const monster of this.monsters.filter((candidate) => reach.some((tile) => same(tile, candidate))))
       this.hitMonster(monster, spinDamage(true), false)
+  }
+
+  /** The character puts their weight into a swing: a quick step toward the blow and back, with a small dip. */
+  private lunge(step: Point) {
+    const player = this.player
+
+    if (!player || !matchMedia('(prefers-reduced-motion: no-preference)').matches) return
+    const home = { x: center(this.pos.x), y: center(this.pos.y) }
+    this.tweens.killTweensOf(player)
+
+    this.tweens.add({
+      targets: player,
+      x: home.x + step.x * 4,
+      y: home.y + step.y * 4 + 1,
+      duration: 70,
+      yoyo: true,
+      ease: 'Quad.easeOut',
+      onComplete: () => player.setPosition(home.x, home.y),
+    })
   }
 
   /** The character turns through all four ways, a quarter of the spin each, and ends facing the way they began. */
