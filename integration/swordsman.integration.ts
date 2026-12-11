@@ -53,6 +53,10 @@ describe("The Knights' Grounds and the Scholar's Tower (MCP)", () => {
     expect(await player.status('/zones/champion/enter')).toBe(403)
   })
 
+  it("has the Scholar's Tower door refuse a player, whatever groups they hold: only the Captain's email opens it", async () => {
+    expect(await player.status('/zones/tower/enter')).toBe(403)
+  })
+
   // The tower's route admits any knight; what the owl is shown is up to the tower, by the groups in its token.
   it("shows the owl an empty roll before the Captain's grant", async () => {
     const before = await roll()

@@ -9,8 +9,10 @@ describe('chapter three in the store', () => {
 
     expect(quest.get().spinUnlocked).toBe(false)
 
-    for (const type of ['GROUNDS_ENTERED', 'DRILLED', 'DRILLED', 'DRILLED', 'DRILLED', 'DRILLED'] as const)
-      quest.sendSkills({ type })
+    quest.sendSkills({ type: 'GROUNDS_ENTERED' })
+
+    for (const n of [0, 1, 2, 3, 4])
+      for (let hit = 0; hit < 3; hit += 1) quest.sendSkills({ type: 'DRILLED', dummy: `${n},0` })
 
     quest.sendSkills({ type: 'CAPTAIN_VOUCHED' })
     quest.sendSkills({ type: 'SIGNED_IN', groups: ['swordsmen'] })

@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
-import { SWORDSMAN_URI, rollOf, sealMatches, sealOf, swordsmanDeed } from './skills.ts'
+import { GROUPS } from './groups.ts'
+import { SPIN_KEY } from './spin.ts'
+import { SWORDSMAN_URI, lessonOf, rollOf, sealMatches, sealOf, swordsmanDeed } from './skills.ts'
 
 const text = '---\nname: swordsman\n---\n\nLet it be known.\n'
 
@@ -51,5 +54,31 @@ describe('the seal', () => {
     expect(await sealOf(file.toString('utf8'))).toBe(
       `sha256:${createHash('sha256').update(file).digest('hex')}`,
     )
+  })
+})
+
+describe("the swordsman's deed, the file the tower serves", () => {
+  const file = readFileSync(new URL('../../../mcp/skills/swordsman/SKILL.md', import.meta.url), 'utf8')
+
+  it('is shown only to swordsmen, by the group the policy and the Oracle use', () => {
+    expect(file).toMatch(new RegExp(`^access: ${GROUPS.swordsmen}$`, 'm'))
+    expect(file).toMatch(/^name: swordsman$/m)
+  })
+
+  it('teaches the spin from its first section, which the Captain reads out in the game', () => {
+    const lesson = lessonOf(file)
+
+    expect(lesson.length).toBeGreaterThanOrEqual(3)
+    expect(lesson.join(' ')).toContain(SPIN_KEY.name)
+    expect(lesson.join(' ')).toContain('steel sword')
+    expect(lesson.every((paragraph) => !paragraph.includes('\n'))).toBe(true)
+  })
+
+  it('leaves the front matter and the certificate out of what is read out', () => {
+    const lesson = lessonOf(file).join(' ')
+
+    expect(lesson).not.toContain('access:')
+    expect(lesson).not.toContain('Let it be known')
+    expect(lessonOf('no headings at all')).toEqual([])
   })
 })

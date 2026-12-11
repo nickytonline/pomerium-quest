@@ -156,6 +156,8 @@ export const SIGN_TEXT: Partial<Record<SignId, string>> = {
     "The Knights' Grounds, chapter three, where a knight learns to fight well. One rule, five checks: the same ones the Eyrie asks, so you must have finished chapter two. The Captain's training yard is inside, and far across the grounds stands the Scholar's Tower.",
   scribe:
     "The Scholar's Tower is an MCP server, a route like the Aviary's, but it hands out skills instead of tools. A skill is a few written lessons: content, not a power. The route lets in any knight's owl, so the policy below only decides who may knock. The server decides what the owl is shown, by the groups in the token Pomerium signed: each deed names the group that may read it. A claim is what you are allowed. A skill is only what the Scholar will hand you because of it.",
+  tower:
+    "The door of the Scholar's Tower. One rule, one check: the email in your papers must be the Captain's. Only the Captain may go in, and the Captain never does: the Scholar writes the deeds alone, and they reach you by owl. This door is a different route from the tower's MCP server beside it. The door asks who you are on foot. The MCP route asks whose owl is knocking.",
   champion:
     "The Champion's Gate, the last in the kingdom. One rule, six checks: everything the Eyrie asks for, and a swordsman. The first five you earned in chapters one and two, and the Captain's vouch in the training yard earns the sixth. It asks for the swordsmen group, not for the spin attack: a skill is only what the Scholar hands over because of a claim.",
 }
@@ -186,6 +188,10 @@ export const SIGN_DOCS: Partial<Record<SignId, readonly DocLink[]>> = {
   grounds: [link('allOf'), link('claims')],
   champion: [link('allOf'), link('claims')],
   scribe: [link('mcpServer'), link('mcpIdentity')],
+  tower: [
+    { label: 'The email criterion', href: `${DOCS}/internals/ppl#supported-ppl-criteria` },
+    link('route'),
+  ],
 }
 
 export const BOOKS: Page[] = [

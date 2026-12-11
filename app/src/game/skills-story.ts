@@ -3,14 +3,23 @@
 import { sendOwl } from './access.ts'
 import { link, type Page } from './content.ts'
 import { GROUPS } from './groups.ts'
-import { FLIGHT_MS, type OwlCall, type OwlFlight, type OwlOutcome } from './perch.ts'
+import { FLIGHT_MS, TOWER_FLIGHT_MS, type OwlCall, type OwlFlight, type OwlOutcome } from './perch.ts'
 import { watch } from './owl-story.ts'
-import { DRILL_QUOTA, drills, sentEmptyHanded, skillsStage } from './skills-machine.ts'
-import { rollOf, sealMatches, swordsmanDeed } from './skills.ts'
+import {
+  DRILL_DUMMIES,
+  DRILL_QUOTA,
+  HITS_PER_DUMMY,
+  drills,
+  dummiesFinished,
+  hitsOn,
+  skillsAtLeast,
+  skillsStage,
+} from './skills-machine.ts'
+import { lessonOf, rollOf, sealMatches, swordsmanDeed } from './skills.ts'
 import { sfx } from './sound.ts'
 import { quest, type DeedView } from './store.ts'
-import { attempt, learn, oracleArrives, who } from './story.ts'
-import { SPIN_KEY } from './spin.ts'
+import { attempt, learn, oracleArrives, oracleSignsYouIn, who } from './story.ts'
+import { DEMO_SPIN_MS, SPIN_KEY } from './spin.ts'
 import { zoneById } from './zones.ts'
 
 /** How many strikes the Captain still wants to see, in words. */
@@ -20,25 +29,44 @@ const left = (done: number) => {
   return more === 1 ? 'one more strike' : `${more} more strikes`
 }
 
-/** A sword lands on a practice dummy. Only a knight the Captain has set to the drills is counted. */
-export function drillDummy() {
+/** How many dummies still owe the Captain blows, in words. */
+const dummiesLeft = (done: number) => {
+  const more = Math.max(0, DRILL_DUMMIES - done)
+
+  return more === 1 ? 'one dummy to go' : `${more} dummies to go`
+}
+
+/**
+ * A sword lands on a practice dummy, named by the tile it stands on. Only a knight the Captain has set to the
+ * drills is counted, and only up to the blows the Captain asks of each dummy: a finished dummy teaches nothing more.
+ */
+export function drillDummy(dummy: string) {
   const stage = skillsStage()
 
   if (stage !== 'arrived' && stage !== 'drilling') {
-    quest.toast('The dummy rocks back. It only counts when the Captain has set you to the drills.', 'info')
+    quest.toast(
+      skillsAtLeast('vouched')
+        ? 'The dummy rocks back. The drills are behind you, and the Captain has vouched for you.'
+        : 'The dummy rocks back. It only counts when the Captain has set you to the drills.',
+      'info',
+    )
 
     return
   }
 
-  quest.sendSkills({ type: 'DRILLED' })
-  const done = drills()
+  if (hitsOn(dummy) >= HITS_PER_DUMMY) {
+    quest.toast('That dummy has taken all it needs. Try another one', 'info')
 
-  quest.toast(
-    done >= DRILL_QUOTA
-      ? 'That is enough. Report back to the Captain'
-      : `Drill ${done} of ${DRILL_QUOTA}: ${left(done)}`,
-    'info',
-  )
+    return
+  }
+
+  quest.sendSkills({ type: 'DRILLED', dummy })
+  const hits = hitsOn(dummy)
+  const finished = dummiesFinished()
+
+  if (finished >= DRILL_DUMMIES) quest.toast('That is enough. Report back to the Captain', 'info')
+  else if (hits >= HITS_PER_DUMMY) quest.toast(`That dummy is done: ${dummiesLeft(finished)}`, 'info')
+  else quest.toast(`Hit ${hits} of ${HITS_PER_DUMMY} on this dummy: ${left(drills())} in all`, 'info')
 }
 
 const EXPLAIN_DRILLS: readonly Page[] = [
@@ -48,7 +76,7 @@ const EXPLAIN_DRILLS: readonly Page[] = [
   },
   {
     who: 'Captain',
-    text: `The drills are simple. Walk up to one of the practice dummies in the yard and swing your sword at it. Press Space or J. Strike ${DRILL_QUOTA} times, then come back to me.`,
+    text: `The drills are simple. Walk up to one of the practice dummies in the yard and swing your sword at it. Press Space or J. Hit each of the five dummies ${HITS_PER_DUMMY} times, then come back to me.`,
   },
   {
     who: 'Captain',
@@ -65,23 +93,20 @@ async function vouch() {
 
   quest.say(
     [
-      { who: 'Captain', text: "That's the fifth strike, and a clean one. I have seen enough." },
+      {
+        who: 'Captain',
+        text: "That's every dummy done, and each one hit clean. The training has done its work.",
+      },
       {
         who: 'Captain',
         text: `You are a swordsman now. I have written to the Oracle: from now on you are in the ${GROUPS.swordsmen} group.`,
       },
       {
         who: 'Captain',
-        text: 'Notice what changed. Not your sword, and not what you know. Your papers changed. The group is a claim about who you are, and that is all it is: it does not yet give you a single new trick.',
-        links: [link('claims')],
-      },
-      {
-        who: 'Captain',
-        text: 'One catch, and you know it by now: your session still holds the claims from when you signed in. Ah, here comes the Oracle.',
+        text: 'It is getting late, and the whole yard is turning in for the night. Get some rest yourself. We will get you sorted in the morning.',
       },
     ],
     () => {
-      learn('claims')
       void oracleArrives(`The Captain's letter arrived. I've added ${GROUPS.swordsmen} to your groups.`)
     },
   )
@@ -97,7 +122,7 @@ export function captainOfTheYard() {
 
       return
     case 'drilling': {
-      if (drills() >= DRILL_QUOTA) {
+      if (dummiesFinished() >= DRILL_DUMMIES) {
         void vouch()
 
         return
@@ -106,7 +131,7 @@ export function captainOfTheYard() {
       quest.say([
         {
           who: 'Captain',
-          text: `Keep going. You have struck ${drills()} of ${DRILL_QUOTA}: ${left(drills())}. Walk up to a dummy and press Space or J.`,
+          text: `Keep going. ${dummiesFinished()} of ${DRILL_DUMMIES} dummies are done, ${left(drills())} in all. Walk up to a dummy and press Space or J.`,
         },
       ])
 
@@ -114,7 +139,7 @@ export function captainOfTheYard() {
     }
 
     case 'vouched':
-      offerEmptyHandedTrial()
+      notASwordsman()
 
       return
     case 'swordsman':
@@ -175,8 +200,7 @@ function notAnswered(flight: OwlFlight) {
 
   if (outcome.kind === 'refused')
     quest.toast(`The Scholar's door stayed shut to your owl: ${outcome.message}`, 'deny')
-  else if (outcome.kind === 'signin')
-    quest.toast('The owl has no papers to fly with. Sign in with the Oracle again.', 'deny')
+  else if (outcome.kind === 'signin') oracleSignsYouIn()
   else quest.toast('The owl lost its way to the tower. Try again.', 'deny')
 }
 
@@ -189,17 +213,46 @@ const resultText = (flight: OwlFlight) =>
  * (`skills/list`), then, if the swordsman's deed is on the roll, for the deed itself (`skills/get`) and its text.
  * The owl carries the player's papers, so the tower shows it only what the groups in those papers allow.
  */
+/** Waits for the owl's flight to be watched, unless the player has motion off, when nothing is flown. */
+const watchFlight = (ms: number) =>
+  matchMedia('(prefers-reduced-motion: no-preference)').matches ? watch(ms) : Promise.resolve()
+
+/** The owl flies home from the tower with what it was given, and the story waits for it to land. */
+async function flyBack(epoch: number) {
+  quest.sendScholarsOwl('back')
+  await watchFlight(TOWER_FLIGHT_MS.back)
+
+  if (quest.get().epoch === epoch) quest.sendScholarsOwl(null)
+}
+
 async function flyToTheScholar() {
+  // The one place every errand to the tower goes through, so no path to it skips the check.
+  if (!isSwordsman()) {
+    notASwordsman()
+
+    return
+  }
+
   const epoch = quest.get().epoch
   sfx('hoot')
   quest.toast("Your owl flies off across the grounds, to the Scholar's Tower", 'info')
+  quest.sendScholarsOwl('out')
+
+  // The calls go out while the owl is on its way, so the flight is watched to the end before they are asked.
+  await watchFlight(TOWER_FLIGHT_MS.out)
 
   const roll = await ask({ method: 'skills/list' }, 'skills/list')
 
-  if (!roll || quest.get().epoch !== epoch) return
+  if (!roll || quest.get().epoch !== epoch) {
+    await flyBack(epoch)
+
+    return
+  }
+
   const listed = resultText(roll)
 
   if (listed === null) {
+    await flyBack(epoch)
     notAnswered(roll)
 
     return
@@ -210,6 +263,7 @@ async function flyToTheScholar() {
   // Nothing on the roll for this owl: its papers do not say swordsman, whatever has been vouched for since.
   if (!deed) {
     quest.sendSkills({ type: 'OWL_EMPTY_HANDED' })
+    await flyBack(epoch)
     sfx('hoot')
 
     const view: DeedView = { roll, get: null, read: null, text: null, digest: null, sealMatches: null }
@@ -230,14 +284,24 @@ async function flyToTheScholar() {
 
   const got = await ask({ method: 'skills/get', uri: deed.uri }, 'skills/get')
 
-  if (!got || quest.get().epoch !== epoch) return
+  if (!got || quest.get().epoch !== epoch) {
+    await flyBack(epoch)
+
+    return
+  }
 
   const read = await ask({ method: 'resources/read', uri: deed.uri }, 'resources/read')
 
-  if (!read || quest.get().epoch !== epoch) return
+  if (!read || quest.get().epoch !== epoch) {
+    await flyBack(epoch)
+
+    return
+  }
+
   const text = resultText(read)
 
   if (text === null) {
+    await flyBack(epoch)
     notAnswered(read)
 
     return
@@ -245,6 +309,25 @@ async function flyToTheScholar() {
 
   // The host checks the seal before it trusts anything the owl fetched.
   const matches = await sealMatches(text, deed.digest)
+
+  // The Scholar writes the deed out and ties it to the owl's leg, which the player watches before it flies home.
+  quest.sendScholarsOwl('tying')
+  quest.toast("The Scholar ties the deed to your owl's leg", 'info')
+  sfx('itemGet')
+  await watchFlight(TOWER_FLIGHT_MS.tie)
+
+  // The owl does not go to the player first: it lands on the Captain's shoulder, the Captain takes the deed from
+  // its leg, and only then does the owl hop to the player's shoulder.
+  quest.sendScholarsOwl('toCaptain')
+  await watchFlight(TOWER_FLIGHT_MS.toCaptain)
+  quest.sendScholarsOwl('handOver')
+  quest.toast('The Captain takes the deed from your owl', 'info')
+  sfx('itemGet')
+  await watchFlight(TOWER_FLIGHT_MS.handOver)
+  quest.sendScholarsOwl('toPlayer')
+  await watchFlight(TOWER_FLIGHT_MS.toPlayer)
+
+  if (quest.get().epoch === epoch) quest.sendScholarsOwl(null)
 
   // A session that carries the group has caught up with the Captain's vouch, so the chapter moves on with it.
   quest.sendSkills({ type: 'SIGNED_IN', groups: quest.get().identity.groups })
@@ -254,11 +337,17 @@ async function flyToTheScholar() {
   presentDeed(brought)
 }
 
-/** The Captain checks the deed's seal and hands it over, which is the host approving a skill before it is used. */
+/** What the deed says it is for, from the `description` in its frontmatter. */
+const deedPurpose = (text: string | null) => /^description:\s*(.+)$/m.exec(text ?? '')?.[1]?.trim() ?? null
+
+/**
+ * The owl gives the deed to the Captain, who checks its seal and reads it before anyone else does, and then hands
+ * it to the player. That is the host approving a skill before it is used.
+ */
 function presentDeed(deed: DeedView) {
   const intro: Page = {
     who: 'Captain',
-    text: "Your owl is back from the Scholar's Tower with a deed. I never trust one until I have checked its seal.",
+    text: 'Your owl brought the deed to my shoulder, and I have taken it from its leg. I never trust a deed until I have checked its seal.',
   }
 
   if (!deed.sealMatches) {
@@ -273,13 +362,25 @@ function presentDeed(deed: DeedView) {
     return
   }
 
+  const purpose = deedPurpose(deed.text)
+
   quest.say([
     intro,
     {
       who: 'Captain',
-      text: 'The seal matches. This is the deed the Scholar wrote, word for word. Read it, and break the seal when you are ready.',
+      text: 'The seal matches. This is the deed the Scholar wrote, word for word. Let me read it through.',
+    },
+    {
+      who: 'Captain',
+      text: purpose
+        ? `It says: "${purpose}" Good. It asks for nothing it should not, and it is made out to a swordsman.`
+        : 'It is the deed of a swordsman, and it asks for nothing it should not.',
+    },
+    {
+      who: 'Captain',
+      text: "It is a swordsman's deed, the next step after the drills, and it is made out to you. Here, it is yours. Read it, and break the seal when you are ready.",
       choices: [
-        { label: 'Read the deed', pick: () => quest.showDeed(deed) },
+        { label: 'Take the deed', pick: () => quest.showDeed(deed) },
         { label: 'Not now', pick: () => undefined },
       ],
     },
@@ -313,6 +414,28 @@ export function leaveDeed() {
 }
 
 /** The player breaks the seal: the first deed is theirs, and the spin attack with it. */
+/**
+ * The Captain reads out what the deed says, so the spin is taught from the file the owl fetched, not from a copy
+ * that could drift from it. Should the file hold no lesson, the Captain says the short version instead.
+ */
+function spinLesson(text: string | null): Page[] {
+  const lesson = text ? lessonOf(text) : []
+
+  if (lesson.length === 0) {
+    return [
+      {
+        who: 'Captain',
+        text: `Now the spin. With the steel sword in hand, press ${SPIN_KEY.name} (or tap C on a touch screen) and your blade sweeps all the way around you.`,
+      },
+    ]
+  }
+
+  return [
+    { who: 'Captain', text: 'Now the spin. Here is what the deed says, as the Scholar wrote it.' },
+    ...lesson.map((paragraph): Page => ({ who: 'Captain', text: paragraph })),
+  ]
+}
+
 export function breakSeal() {
   const view = quest.get().deed
 
@@ -326,33 +449,57 @@ export function breakSeal() {
     [
       {
         who: 'Captain',
-        text: 'The seal is broken, and the deed is yours. You are a swordsman in your papers and now in practice.',
+        text: 'The seal is broken, and the deed is yours. The drills made you ready, and this is the last step.',
       },
       {
         who: 'Captain',
-        text: 'Notice the order. The group was a claim: it said who you are. The Scholar showed your owl only what that claim allowed. And I checked the seal before I trusted the deed, because a host should never trust a skill unchecked, even from a server it likes.',
-        links: [link('mcpServer'), link('mcpIdentity')],
+        text: 'A deed is only paper until you use it. Let me tell you what it teaches.',
       },
-      {
-        who: 'Captain',
-        text: `Now the spin. With the steel sword in hand, press ${SPIN_KEY.name} (or tap C on a touch screen) and your blade sweeps all the way around you, striking every foe on the tiles beside you. It leaves you short of breath for a moment, so choose when. The armoured slimes that roam these grounds turn a plain blow aside. Only a spin gets through. Come back to the yard whenever you want to practice.`,
-      },
+      ...spinLesson(view.text),
+      { who: 'Captain', text: 'Now show me.' },
     ],
     () => {
+      learn('claims')
       learn('mcpServer')
       learn('mcpIdentity')
+      void showTheSpin()
     },
   )
 }
 
+/** The player's character spins on its own while the Captain watches, then the Captain says they have mastered it. */
+async function showTheSpin() {
+  const epoch = quest.get().epoch
+
+  quest.showSpin()
+  await watch(DEMO_SPIN_MS + 700)
+
+  if (quest.get().epoch !== epoch) return
+  sfx('victory')
+  quest.toast('You have mastered the spin', 'info')
+
+  quest.say([
+    {
+      who: 'Captain',
+      text: `Clean, and quick. You have mastered it. From now on, press ${SPIN_KEY.name} (or tap C on a touch screen) with the steel sword in hand, and your blade sweeps all the way around you.`,
+    },
+  ])
+}
+
 /** The Captain offers to send the owl to the Scholar. */
 function offerOwl(again = false) {
+  if (!isSwordsman()) {
+    notASwordsman()
+
+    return
+  }
+
   quest.say([
     {
       who: 'Captain',
       text: again
         ? 'Your owl will have to fetch the deed again. I will send it to the Scholar.'
-        : 'I will send your owl to the Scholar. The Scholar keeps the tower far across the grounds, and writes the deeds. Your owl asks for the roll, then for the deed, and carries it back.',
+        : 'I will send your owl to the Scholar. The Scholar keeps the tower far across the grounds, and writes the deeds. The Scholar reads the papers your owl carries, shows what you may learn, and fastens the deed to your owl, which carries it back.',
       choices: [
         { label: 'Send the owl', pick: () => void flyToTheScholar() },
         { label: 'Not now', pick: () => undefined },
@@ -361,33 +508,60 @@ function offerOwl(again = false) {
   ])
 }
 
-/** The Captain has vouched, but the session is old: send the owl anyway to see an empty roll, or ask the Oracle. */
-function offerEmptyHandedTrial() {
-  if (sentEmptyHanded()) {
-    quest.say(
-      [
-        {
-          who: 'Captain',
-          text: 'Your owl came back empty-handed, so your session still holds the old claims. Sign in again, or let the night pass, and the Oracle will have told Pomerium.',
-        },
-      ],
-      () =>
-        void oracleArrives(`The Captain's letter arrived. I've added ${GROUPS.swordsmen} to your groups.`),
-    )
+/** Whether the papers the session carries say swordsman: what the Scholar's server reads from the token. */
+const isSwordsman = () => quest.get().identity.groups.includes(GROUPS.swordsmen)
+
+/**
+ * The Captain won't send an owl whose papers don't say swordsman: the Scholar would show it nothing, since
+ * the server only reads the claim in the token. The Captain may have vouched already, in which case the
+ * Oracle knows and Pomerium doesn't yet: the session holds the claims from when the player signed in.
+ */
+function notASwordsman() {
+  // No session at all (Pomerium forgot it): the owl has no papers, whatever stage the save is at.
+  if (!quest.get().identity.authenticated) {
+    oracleSignsYouIn()
 
     return
   }
 
-  quest.say([
-    {
-      who: 'Captain',
-      text: 'I have written to the Oracle, but your session still holds the claims from when you signed in. Your owl would likely come back empty-handed. Shall I send it anyway, to see what the Scholar shows it?',
-      choices: [
-        { label: 'Send the owl anyway', pick: () => void flyToTheScholar() },
-        { label: 'Not now', pick: () => undefined },
-      ],
-    },
+  const stage = skillsStage()
+  const vouched = stage === 'vouched'
+
+  // Vouched already, and the Oracle knows, but the papers the session carries don't say so: the session is new
+  // (Pomerium forgot it, or it was refreshed) and the Oracle has to sign it in again.
+  const lapsed = stage === 'swordsman'
+
+  const second = new Map<string, string>([
+    [
+      'vouched',
+      'I have written to the Oracle, but your session still holds the claims from when you signed in. Sign in again, or let the night pass, and Pomerium will have heard of it. Then come back.',
+    ],
+    [
+      'swordsman',
+      'I have vouched for you already, and the Oracle knows it. It is only your session that does not say so right now. Sign in again, and it will. Do not bother with the dummies: they are done with you.',
+    ],
   ])
+
+  quest.say(
+    [
+      {
+        who: 'Captain',
+        text: "I can't send your owl yet, because your papers don't say swordsman. The Scholar shows an owl only what its papers allow, and the owl would come back with nothing.",
+        links: [link('claims')],
+      },
+      {
+        who: 'Captain',
+        text:
+          second.get(stage) ??
+          'Papers first. Hit each of the dummies in the yard and I will vouch for you, then sign in again so your papers say it.',
+      },
+    ],
+    () => {
+      if (vouched)
+        void oracleArrives(`The Captain's letter arrived. I've added ${GROUPS.swordsmen} to your groups.`)
+      else if (lapsed) oracleSignsYouIn()
+    },
+  )
 }
 
 /** The Scholar writes the deeds in the tower, which stands behind a wall of its own and has no door. */

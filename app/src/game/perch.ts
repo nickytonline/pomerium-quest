@@ -83,3 +83,18 @@ export const FLIGHT_MS = { out: 1000, away: 1100, heard: 1000, call: 400, back: 
  * head, or the key in the lock), and back again. The game follows the owl all the way, so these are longer.
  */
 export const CAGE_FLIGHT_MS = { out: 1800, keeper: 1200, back: 1800 } as const
+
+/**
+ * How long the Captain's owl takes to fly across the grounds to the Scholar's Tower, how long the Scholar takes to
+ * tie the deed to its leg once it is there, how long it takes to fly back to the Captain's shoulder with it, how
+ * long the Captain takes to untie it, how long the owl takes to hop from the Captain's shoulder to the player's,
+ * and how long it takes to fly home when an errand comes to nothing.
+ */
+export const TOWER_FLIGHT_MS = {
+  out: 2400,
+  tie: 1600,
+  toCaptain: 2400,
+  handOver: 1400,
+  toPlayer: 900,
+  back: 2400,
+} as const

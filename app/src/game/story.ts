@@ -217,6 +217,14 @@ function refusal(zone: Zone, id: Identity): Refusal {
       return groundsRefusal(id)
     case 'champion':
       return championRefusal(id)
+    case 'tower':
+      return {
+        story: {
+          title: 'Only the Captain',
+          text: `The guard plants a spear across the door. "My orders are short: only the Captain goes in. Your papers say ${who(id)}, and that is not the Captain. Mind you, the Captain has never once come. The Scholar sends the deeds out with an owl, and that is how you will get yours."`,
+        },
+        hint: `The door's only rule needs email: ${VISITORS.captain.email}, and the email in your session is ${who(id)}. No allow rule matched, so Pomerium denied it. A group could not open it either: the rule asks for one person.`,
+      }
     case 'library':
       return citizensOnly('The library')
     case 'scriptorium':
@@ -441,6 +449,26 @@ function signInWithPomerium(url: string, onSignedIn: (next: Identity) => void, o
       })
     },
     onCancel,
+  )
+}
+
+/**
+ * The Oracle comes to a player whose session has lapsed, as it does when Pomerium restarts and forgets every
+ * session, and signs them in again in a frame over the game. Without a session an owl has no papers to fly with.
+ */
+export function oracleSignsYouIn() {
+  quest.say(
+    [
+      {
+        who: 'Oracle',
+        text: 'Your session has lapsed: Pomerium forgot it, and an owl without a session has no papers to fly with. Step into the light and tell me who you are, and I will vouch for you again.',
+        links: [link('idp')],
+      },
+    ],
+    () =>
+      signInWithPomerium(signInUrl(), () =>
+        quest.toast('Signed in again. Your owl has its papers back', 'info'),
+      ),
   )
 }
 

@@ -10,12 +10,16 @@
 import { assign, createActor, setup, type SnapshotFrom } from 'xstate'
 import { GROUPS } from './groups.ts'
 
-/** How many practice dummies the Captain wants struck before they will vouch for a knight. */
-export const DRILL_QUOTA = 5
+/** How many practice dummies the yard has, and how many blows the Captain wants each one to take. */
+export const DRILL_DUMMIES = 5
+export const HITS_PER_DUMMY = 3
+
+/** Blows in all, before the Captain will vouch for a knight. */
+export const DRILL_QUOTA = DRILL_DUMMIES * HITS_PER_DUMMY
 
 export type SkillsEvent =
   | { readonly type: 'GROUNDS_ENTERED' }
-  | { readonly type: 'DRILLED' }
+  | { readonly type: 'DRILLED'; readonly dummy: string }
   | { readonly type: 'CAPTAIN_VOUCHED' }
   | { readonly type: 'SIGNED_IN'; readonly groups: readonly string[] }
   | { readonly type: 'OWL_EMPTY_HANDED' }
@@ -23,11 +27,15 @@ export type SkillsEvent =
   | { readonly type: 'SEAL_BROKEN' }
 
 interface SkillsContext {
-  /** Practice dummies struck so far. */
-  readonly drills: number
+  /** Blows each practice dummy has taken, by the tile it stands on ("x,y"), up to what the Captain asks of it. */
+  readonly struck: Readonly<Record<string, number>>
   /** The owl has come back from the tower with nothing, because the session held no swordsmen claim. */
   readonly sentEmptyHanded: boolean
 }
+
+/** How many dummies have taken every blow the Captain asks of them. */
+export const dummiesDone = (struck: Readonly<Record<string, number>>) =>
+  Object.values(struck).filter((hits) => hits >= HITS_PER_DUMMY).length
 
 const toSwordsman = { guard: 'hasSwordsmenClaim', target: 'swordsman' } as const
 
@@ -39,17 +47,25 @@ export const skillsMachine = setup({
     context: {} as SkillsContext,
   },
   actions: {
-    drill: assign({ drills: ({ context }) => context.drills + 1 }),
+    drill: assign({
+      struck: ({ context, event }) => {
+        if (event.type !== 'DRILLED') return context.struck
+
+        const hits = context.struck[event.dummy] ?? 0
+
+        return hits >= HITS_PER_DUMMY ? context.struck : { ...context.struck, [event.dummy]: hits + 1 }
+      },
+    }),
     emptyHanded: assign({ sentEmptyHanded: true }),
   },
   guards: {
     hasSwordsmenClaim: ({ event }) => event.type === 'SIGNED_IN' && event.groups.includes(GROUPS.swordsmen),
-    drilled: ({ context }) => context.drills >= DRILL_QUOTA,
+    drilled: ({ context }) => dummiesDone(context.struck) >= DRILL_DUMMIES,
   },
 }).createMachine({
   id: 'skills',
   initial: 'afar',
-  context: { drills: 0, sentEmptyHanded: false },
+  context: { struck: {}, sentEmptyHanded: false },
   // The tower can be tried at any stage, so a flight that came back empty is remembered beside the stages.
   on: { OWL_EMPTY_HANDED: { actions: 'emptyHanded' } },
   states: {
@@ -95,8 +111,16 @@ function restore() {
   try {
     const raw = globalThis.localStorage?.getItem(STORAGE_KEY)
 
+    if (!raw) return undefined
+
     // SAFETY: written by persistSkills() below from actor.getPersistedSnapshot().
-    return raw ? (JSON.parse(raw) as SnapshotFrom<typeof skillsMachine>) : undefined
+    const snapshot = JSON.parse(raw) as SnapshotFrom<typeof skillsMachine>
+
+    // SAFETY: saves from before drills were counted per dummy kept one `drills` total, which has no dummies to
+    // map to, so those drills start again.
+    const legacy = snapshot.context as Partial<SkillsContext>
+
+    return legacy.struck ? snapshot : { ...snapshot, context: { ...snapshot.context, struck: {} } }
   } catch {
     return undefined
   }
@@ -148,8 +172,15 @@ const ORDER: readonly SkillsStage[] = [
 /** Whether chapter three's story has reached `target`. */
 export const skillsAtLeast = (target: SkillsStage) => ORDER.indexOf(skillsStage()) >= ORDER.indexOf(target)
 
-/** How many practice dummies have been struck. */
-export const drills = () => skillsActor.getSnapshot().context.drills
+/** How many blows have counted so far, out of DRILL_QUOTA. */
+export const drills = () =>
+  Object.values(skillsActor.getSnapshot().context.struck).reduce((sum, n) => sum + n, 0)
+
+/** How many blows this dummy has taken, out of HITS_PER_DUMMY. */
+export const hitsOn = (dummy: string) => skillsActor.getSnapshot().context.struck[dummy] ?? 0
+
+/** How many dummies are finished with. */
+export const dummiesFinished = () => dummiesDone(skillsActor.getSnapshot().context.struck)
 
 /** Whether the owl has come back from the tower with nothing. */
 export const sentEmptyHanded = () => skillsActor.getSnapshot().context.sentEmptyHanded

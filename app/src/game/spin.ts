@@ -9,6 +9,9 @@ export const SPIN_COOLDOWN_MS = 800
 /** How long the sword takes to sweep a full circle. */
 export const SPIN_MS = 200
 
+/** The Captain's "show me" spin is slower, so the player can see their character turn all the way round. */
+export const DEMO_SPIN_MS = 700
+
 interface Point {
   readonly x: number
   readonly y: number

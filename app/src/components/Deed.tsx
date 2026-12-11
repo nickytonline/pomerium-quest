@@ -146,6 +146,20 @@ function DeedPanel({ deed }: { readonly deed: DeedView }) {
         decides what to show. Each deed names the group allowed to read it, and the server reads your groups
         from the JWT Pomerium signed for your session. The claim is authorization. The skill is only content.
       </p>
+      {!empty && (
+        <>
+          <p className={paperLabel}>How the claim got into the token</p>
+          <p className="m-0 text-[0.9rem]">
+            Notice what changed when the Captain vouched: not your sword, and not what you know, only your
+            papers. The group is a claim about who you are, and on its own it gives no new trick. The Captain
+            never spoke to Pomerium. The Captain had the Oracle, your identity provider, add you to the{' '}
+            <code>swordsmen</code> group. Pomerium only heard of it when your session refreshed its claims,
+            and from then on the JWT it signs for you lists the group under <code>groups</code>. The Scholar's
+            Tower reads that JWT and nothing else, so a vouch only counts once the identity provider has
+            recorded it and Pomerium has passed it on.
+          </p>
+        </>
+      )}
       <p className={paperLabel}>The route the owl flew to</p>
       <pre className={paperCode}>{zoneRouteYaml(zone)}</pre>
       <Flight label="1. skills/list: the roll the owl asked for" flight={deed.roll} />
@@ -166,6 +180,16 @@ function DeedPanel({ deed }: { readonly deed: DeedView }) {
           Web Crypto and compared it to that digest before trusting it: {deed.digest}. Reading a skill does
           not activate it. A host should check the seal, and approve the skill, first.
         </p>
+      )}
+      {!empty && (
+        <>
+          <p className={paperLabel}>The order it happened in</p>
+          <p className="m-0 text-[0.9rem]">
+            First the group, a claim that said who you are. Then the Scholar's Tower showed your owl only what
+            that claim allowed. Then the host checked the seal before it trusted the deed, because a host
+            should never trust a skill unchecked, even from a server it likes.
+          </p>
+        </>
       )}
       <ul className="m-0 flex list-none flex-wrap gap-x-3.5 gap-y-1.5 p-0 text-[0.85rem]">
         {DEED_DOCS.map((lesson) => (

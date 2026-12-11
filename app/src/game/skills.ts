@@ -55,3 +55,26 @@ export async function sealOf(text: string) {
 
 /** Whether the text the owl fetched is the text the roll promised: the host's check before it trusts a skill. */
 export const sealMatches = async (text: string, digest: string) => (await sealOf(text)) === digest
+
+/**
+ * What a deed teaches, as plain paragraphs: the first `##` section of its SKILL.md, with each paragraph or list
+ * on one line. The game has the Captain read these out, so a player is told what the file says and a real MCP
+ * client reads the very same file.
+ */
+export function lessonOf(markdown: string): readonly string[] {
+  const body = markdown.replace(/^---\n[\s\S]*?\n---\n/, '')
+  const lesson = body.split(/^## .*$/m)[1]
+
+  if (!lesson) return []
+
+  return lesson
+    .split(/\n\s*\n/)
+    .map((block) => block.trim())
+    .filter(Boolean)
+    .map((block) =>
+      block
+        .split('\n')
+        .map((line) => line.trim())
+        .join(' '),
+    )
+}

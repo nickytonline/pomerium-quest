@@ -3,6 +3,7 @@
 // shows the same policy on signs and denial screens.
 
 import { GROUPS } from './groups.ts'
+import { VISITORS } from './house.ts'
 import { AVIARY_HOST, FORBIDDEN_PREFIX, MCP_PATH, TOWER_PATH } from './owl.ts'
 
 /**
@@ -50,6 +51,7 @@ export type ZoneId =
   | 'aviary'
   | 'grounds'
   | 'scribe'
+  | 'tower'
   | 'eyrie'
   | 'champion'
 
@@ -161,6 +163,15 @@ export const ZONES: readonly Zone[] = [
     prefix: TOWER_PATH,
     policy: [all(citizen, inGroup(GROUPS.knights))],
     mcp: 'server',
+  },
+  // The door of the Scholar's Tower, which the guard keeps. Its one rule is the Captain's own email: the Captain
+  // is the only one who could go in, and never does, so no player's papers ever pass and the deeds leave the
+  // tower on the owl instead. The route behind the door, `scribe`, is a different one: it is the MCP server.
+  {
+    id: 'tower',
+    name: "The Scholar's Tower door",
+    prefix: '/zones/tower',
+    policy: [all({ kind: 'email', is: VISITORS.captain.email })],
   },
   // The end of chapter two, as the keep ends chapter one: one rule, asking for everything both chapters earn.
   {

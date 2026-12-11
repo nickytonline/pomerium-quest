@@ -1,7 +1,7 @@
 import { createActor } from 'xstate'
 import { describe, expect, it } from 'vite-plus/test'
 import { GROUPS } from './groups.ts'
-import { DRILL_QUOTA, skillsMachine, type SkillsEvent } from './skills-machine.ts'
+import { DRILL_DUMMIES, HITS_PER_DUMMY, skillsMachine, type SkillsEvent } from './skills-machine.ts'
 
 const run = (...events: SkillsEvent[]) => {
   const actor = createActor(skillsMachine).start()
@@ -12,21 +12,41 @@ const run = (...events: SkillsEvent[]) => {
 }
 
 const signedIn = (...groups: string[]): SkillsEvent => ({ type: 'SIGNED_IN', groups })
-const DRILLS: SkillsEvent[] = Array.from({ length: DRILL_QUOTA }, () => ({ type: 'DRILLED' }))
+const dummy = (n: number) => `${n},0`
+
+/** Every blow the Captain asks: each dummy, struck as often as it needs. */
+const DRILLS: SkillsEvent[] = Array.from({ length: DRILL_DUMMIES }, (_, n) =>
+  Array.from({ length: HITS_PER_DUMMY }, (): SkillsEvent => ({ type: 'DRILLED', dummy: dummy(n) })),
+).flat()
+
 const TO_VOUCHED: SkillsEvent[] = [{ type: 'GROUNDS_ENTERED' }, ...DRILLS, { type: 'CAPTAIN_VOUCHED' }]
 const SWORDSMAN = signedIn(GROUPS.citizens, GROUPS.knights, GROUPS.swordsmen)
 
 describe('the training yard', () => {
   it('counts drills only once the knight is in the grounds', () => {
-    expect(run({ type: 'DRILLED' }).value).toBe('afar')
-    expect(run({ type: 'GROUNDS_ENTERED' }, { type: 'DRILLED' }).context.drills).toBe(1)
+    expect(run({ type: 'DRILLED', dummy: dummy(0) }).value).toBe('afar')
+    expect(run({ type: 'GROUNDS_ENTERED' }, { type: 'DRILLED', dummy: dummy(0) }).context.struck).toEqual({
+      [dummy(0)]: 1,
+    })
   })
 
-  it('has the Captain vouch only after the quota of drills', () => {
+  it('has the Captain vouch only once every dummy has taken its blows', () => {
     const early = [{ type: 'GROUNDS_ENTERED' }, ...DRILLS.slice(1), { type: 'CAPTAIN_VOUCHED' }] as const
 
     expect(run(...early).value).toBe('drilling')
     expect(run(...TO_VOUCHED).value).toBe('vouched')
+  })
+
+  it('does not count blows on a dummy past what the Captain asks, so one dummy cannot do the whole drill', () => {
+    const one: SkillsEvent[] = Array.from({ length: HITS_PER_DUMMY * DRILL_DUMMIES }, () => ({
+      type: 'DRILLED',
+      dummy: dummy(0),
+    }))
+
+    const snapshot = run({ type: 'GROUNDS_ENTERED' }, ...one, { type: 'CAPTAIN_VOUCHED' })
+
+    expect(snapshot.context.struck).toEqual({ [dummy(0)]: HITS_PER_DUMMY })
+    expect(snapshot.value).toBe('drilling')
   })
 })
 

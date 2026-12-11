@@ -197,10 +197,14 @@ export interface QuestState {
   readonly perch: PerchView | null
   /** The errand the Falconer's owl is on, until the player has read it or walked away. Pauses the game. */
   readonly falconersErrand: FalconersErrand | null
+  /** The Captain's owl is on its way to the Scholar's Tower, having the deed tied to its leg there, or back from it. The game stays playable. */
+  readonly scholarsOwl: 'out' | 'tying' | 'toCaptain' | 'handOver' | 'toPlayer' | 'back' | null
   /** How far chapter three has got; the same stage as the skills machine. */
   readonly skillsStage: SkillsStage
   /** Whether the player has learned the spin attack: the seal on the first deed is broken. */
   readonly spinUnlocked: boolean
+  /** Counts the Captain's "show me" spins: the scene spins the player once each time it goes up. */
+  readonly spinShow: number
   /** What the owl brought from the Scholar's Tower, until the player has read it. Pauses the game. */
   readonly deed: DeedView | null
   /** The player brought Mochi their owl in the Eyrie: chapter two is complete, and the way on opens. */
@@ -289,8 +293,10 @@ let state: QuestState = {
   owlStage: owlActor.getSnapshot().value,
   perch: null,
   falconersErrand: null,
+  scholarsOwl: null,
   skillsStage: skillsStage(),
   spinUnlocked: skillsStage() === 'spinning',
+  spinShow: 0,
   deed: null,
   chapterTwoDone: false,
 }
@@ -391,6 +397,7 @@ export const quest = {
       celebrating: false,
       perch: null,
       falconersErrand: null,
+      scholarsOwl: null,
       deed: null,
       chapterTwoDone: false,
     })
@@ -484,6 +491,11 @@ export const quest = {
     if (state.falconersErrand) update({ falconersErrand: { ...state.falconersErrand, explained: true } })
   },
   closeFalconersErrand: () => update({ falconersErrand: null, inputResumesAt: performance.now() + 200 }),
+  /** The owl sets off for the Scholar's Tower, flies back with the deed, and is home again. */
+  sendScholarsOwl: (phase: 'out' | 'tying' | 'toCaptain' | 'handOver' | 'toPlayer' | 'back' | null) =>
+    update({ scholarsOwl: phase }),
+  /** The player spins once on their own, as the Captain asks them to show the move. */
+  showSpin: () => update({ spinShow: state.spinShow + 1 }),
   openChapterTwoEnd: () => update({ chapterTwoDone: true, menuOpen: false, journalOpen: false }),
   closeChapterTwoEnd: () => update({ chapterTwoDone: false, inputResumesAt: performance.now() + 200 }),
   /** The Champion's Gate opens: the end of all three chapters. */

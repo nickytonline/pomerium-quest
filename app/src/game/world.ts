@@ -45,6 +45,7 @@ export const TILE = {
   dummy: 44,
   dummyHit: 45,
   tower: 46,
+  perchIndoors: 47,
 } as const
 
 export type TileId = (typeof TILE)[keyof typeof TILE]
@@ -213,9 +214,10 @@ type BedId = keyof typeof BEDS
 /**
  * Like the guards, the Oracle never sleeps: he is the identity provider, and sign-in must always be there.
  * Neither does the cage's keeper, who holds its key and stays at their post so the cage is never left unwatched,
- * nor the Scholar, who is shut in the tower writing deeds and has no door to walk out of.
+ * nor the Scholar, who is shut in the tower writing deeds and has no door to walk out of. The yard's Captain
+ * stays too: someone with no bed walks off in a straight line, which from inside the yard is through its walls.
  */
-export const ALWAYS_AWAKE: ReadonlySet<NpcId> = new Set(['oracle', 'keeper', 'scholar'])
+export const ALWAYS_AWAKE: ReadonlySet<NpcId> = new Set(['oracle', 'keeper', 'scholar', 'yardCaptain'])
 
 /** Whether someone leaves the map or goes to bed when night falls. */
 export const goesToBed = (npcId: NpcId) => !ALWAYS_AWAKE.has(npcId)
@@ -352,6 +354,8 @@ export interface World {
   readonly owlSpots: readonly Point[]
   /** The cage Mochi's owl is kept in until the Falconer's owl has it opened. The cage stays, empty. */
   readonly mochisOwl: Point
+  /** The perch inside the Scholar's Tower where the Captain's owl sits while the Scholar works. Nobody can walk to it. */
+  readonly scholarsPerch: Point
   /** Where a game saved somewhere the Aviary's grounds no longer have resumes: just inside the keep. */
   readonly aviaryEntry: Point
   /** Top-left tile of the 2x2 fountain. */
@@ -602,7 +606,7 @@ export function buildWorld(): World {
   fill(ROAD_X, EYRIE_WALL + 3, ROAD_X, GROUNDS_WALL - 1, TILE.cobble)
 
   // The Knights' Grounds, chapter three: a clearing below the Eyrie. The training yard lies near the gate, and
-  // the Scholar's Tower, which no one can enter, far from it. The last wall closes the clearing, with the quest's end behind it.
+  // the Scholar's Tower, whose door only the Captain's papers open, far from it. The last wall closes the clearing, with the quest's end behind it.
   fill(ROAD_X, GROUNDS_WALL + 1, ROAD_X, CHAMPION_WALL - 1, TILE.cobble)
   fill(9, GROUNDS_ROAD_ROW, ROAD_X - 1, GROUNDS_ROAD_ROW, TILE.cobble)
   fill(9, GROUNDS_ROAD_ROW + 1, 9, 59, TILE.cobble)
@@ -618,19 +622,6 @@ export function buildWorld(): World {
   fill(3, 55, 7, 61, TILE.path)
   set(8, 57, TILE.path)
   set(4, 54, TILE.floor)
-  // The tower stands behind a wall of its own with no door: the Scholar inside is only seen, and heard through the owl.
-  room(10, 61, 15, 65)
-  each(
-    [
-      [10, 61],
-      [12, 61],
-      [13, 61],
-      [15, 61],
-      [10, 65],
-      [15, 65],
-    ],
-    TILE.tower,
-  )
   each(
     [
       [4, 64],
@@ -655,10 +646,30 @@ export function buildWorld(): World {
       [8, 64],
       [31, 54],
       [25, 61],
-      [34, 64],
     ],
     TILE.flowers,
   )
+
+  // The Scholar's Tower, in the far corner of the grounds from the training yard. Its one door faces the road and
+  // has a guard; the route behind the door admits only the Captain's papers, and the Captain never comes.
+  room(31, 61, 36, 66)
+  fill(29, 64, 30, 64, TILE.cobble)
+
+  each(
+    [
+      [31, 61],
+      [33, 61],
+      [34, 61],
+      [36, 61],
+      [31, 66],
+      [36, 66],
+    ],
+    TILE.tower,
+  )
+
+  // A perch beside the Scholar, inside the tower: the owl sits there while the Scholar reads its papers.
+  const scholarsPerch = { x: 35, y: 63 }
+  set(scholarsPerch.x, scholarsPerch.y, TILE.perchIndoors)
 
   // The falconer's hut, north of the road, with a guest bed.
   room(30, 30, 34, 32)
@@ -693,6 +704,8 @@ export function buildWorld(): World {
     { x: ROAD_X, y: EYRIE_WALL, zoneId: 'eyrie', signId: 'eyrie', ...enter, exitZoneId: 'keep' },
     { x: ROAD_X, y: GROUNDS_WALL, zoneId: 'grounds', signId: 'grounds', ...enter, exitZoneId: 'eyrie' },
     { x: ROAD_X, y: CHAMPION_WALL, zoneId: 'champion', signId: 'champion', ...enter, exitZoneId: 'grounds' },
+    // The tower's door, on its west wall. Its guard stands on the road side, where the sign is.
+    { x: 31, y: 64, zoneId: 'tower', signId: 'tower', ...enter, exitZoneId: 'grounds' },
   ]
 
   for (const gate of gates) set(gate.x, gate.y, TILE.gateClosed)
@@ -710,8 +723,9 @@ export function buildWorld(): World {
     { x: 20, y: 31, signId: 'aviary' },
     { x: ROAD_X + 1, y: GROUNDS_WALL - 1, signId: 'grounds' },
     { x: ROAD_X + 1, y: CHAMPION_WALL - 1, signId: 'champion' },
-    // The Scholar's Tower's sign shows its route, like the Aviary's; the tower has no gate, so no guard stands by it.
-    { x: 9, y: 63, signId: 'scribe' },
+    // The door's sign shows the door's route; the tower's own sign beside it shows the MCP route behind it, like the Aviary's.
+    { x: 30, y: 65, signId: 'tower' },
+    { x: 30, y: 63, signId: 'scribe' },
   ]
 
   // A sign takes on the ground it stands on, so one inside a building stands on its floor, not grass.
@@ -757,6 +771,7 @@ export function buildWorld(): World {
       { x: 31, y: 35 },
     ],
     mochisOwl: { x: 37, y: 41 },
+    scholarsPerch,
     aviaryEntry: { x: 21, y: 31 },
     fountain,
     npcs: [
@@ -777,8 +792,8 @@ export function buildWorld(): World {
       { x: 30, y: 46, npcId: 'friend' },
       // The Captain runs the training yard, and stands inside its walls.
       { x: 6, y: 57, npcId: 'yardCaptain' },
-      // The Scholar writes deeds in the tower, behind its wall.
-      { x: 12, y: 63, npcId: 'scholar' },
+      // The Scholar writes deeds in the tower, behind its guarded door.
+      { x: 34, y: 63, npcId: 'scholar' },
     ],
     bots: [
       { x: 10, y: 2 },

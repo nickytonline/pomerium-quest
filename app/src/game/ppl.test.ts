@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { parse } from 'yaml'
 import { GRANTED_GROUPS, GROUPS } from './groups.ts'
 import { OWL_TOOLS, isForbidden, type OwlTool } from './owl.ts'
+import { VISITORS } from './house.ts'
 import { FALCONER } from './perch.ts'
 import { decide, policyDocument, policyYaml, type Identity } from './ppl.ts'
 import { ZONES, zoneById, type PolicyRule, type ZoneId } from './zones.ts'
@@ -250,5 +251,19 @@ describe('the policy Pomerium reads', () => {
     ]
 
     expect(parse(policyYaml(rules, 0).join('\n'))).toEqual(policyDocument(rules))
+  })
+})
+
+describe("the Scholar's Tower door", () => {
+  const everything = [...GRANTED_GROUPS, GROUPS.distinguishedFalconers]
+
+  it("admits the Captain's own papers and nobody else's, however many groups they hold", () => {
+    const captain = person(VISITORS.captain.email, VISITORS.captain.groups)
+
+    expect(allowed('tower', captain)).toBe(true)
+    expect(allowed('tower', person('nick@example.org', everything))).toBe(false)
+    expect(allowed('tower', person(VISITORS.baker.email, VISITORS.baker.groups))).toBe(false)
+    expect(allowed('tower', person(FALCONER.email, FALCONER.groups))).toBe(false)
+    expect(allowed('tower', nobody)).toBe(false)
   })
 })
