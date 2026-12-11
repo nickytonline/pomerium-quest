@@ -1,7 +1,7 @@
 // The spin attack's rules, kept apart from the scene so they can be tested without Phaser.
 
 /** The key that spins the sword once the player has learned how. The deed, the hint and the intro name it. */
-export const SPIN_KEY = { code: 'KeyK', label: 'K', name: 'the K key' } as const
+export const SPIN_KEY = { code: 'KeyC', label: 'C', name: 'the C key' } as const
 
 /** A spin must wait this long after the last one, so holding the key down doesn't spin forever. */
 export const SPIN_COOLDOWN_MS = 800
