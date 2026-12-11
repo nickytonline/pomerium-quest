@@ -225,14 +225,26 @@ Then the Captain has the Oracle add you to `swordsmen`, and says so aloud.
 <img src="docs/images/training.gif" width="520" alt="The dog hits a practice dummy three times, and a message says the dummy is done and four are left">
 
 That is only a claim. The Captain sends your owl to the Scholar's Tower, which stands far across the grounds,
-in the corner opposite the yard. The owl flies there, perches by the Scholar and asks the Scholar for the roll of deeds (`skills/list`), then for the
-swordsman's deed (`skills/get`, and a read of its file). A session that still holds the old claims gets an
-empty roll: wait out the night, as in chapter one, and send the owl again. When the deed comes back the
-Captain checks its seal, a SHA-256 digest from the roll, and you read it and break the seal. The tower is a
-second MCP server on the Aviary's host, at `/library`, with a route and policy of its own. Break the
-seal and the spin attack is yours: press C (or tap the Spin button) to sweep your sword all the way around you,
-striking every foe on the eight tiles beside you. A spin takes a moment to recover from, needs the steel sword
-and is the only thing that hurts the armoured slimes roaming the grounds; a plain blow glances off their armour, and it takes two spins to bring one down.
+in the corner opposite the yard. The owl flies there, perches by the Scholar and asks for the roll of deeds
+(`skills/list`), then for the swordsman's deed (`skills/get`, and a read of its file). A session that still holds
+the old claims gets an empty roll: wait out the night, as in chapter one, and send the owl again. The Scholar
+fastens the deed to the owl's leg, and the owl brings it to the Captain, who checks its seal (a SHA-256 digest
+from the roll) before handing it over. You read it and break the seal. The tower is a second MCP server on the
+Aviary's host, at `/library`, with a route and policy of its own.
+
+<img src="docs/images/owl-errand.gif" width="440" alt="The owl flies to the Scholar's Tower, the Scholar ties the deed to its leg, and the owl brings it to the Captain, who reads it out and hands it over">
+
+Break the seal and the spin attack is yours. The Captain reads the lesson out of the deed, asks you to show
+them, and your dog spins on its own.
+
+<img src="docs/images/show-me-spin.gif" width="440" alt="The Captain says 'Now show me' and the dog spins on its own, sweeping its sword all the way round">
+
+From then on, press C (or tap the Spin button) to sweep your sword all the way around you, striking every foe
+on the eight tiles beside you. A spin takes a moment to recover from and needs the steel sword. It is the only
+thing that hurts the armoured slimes roaming the grounds: a plain blow glances off their armour, and it takes
+two spins to bring one down.
+
+<img src="docs/images/armoured-slime-fight.gif" width="440" alt="A plain blow glances off an armoured slime, one spin cracks its armour, and a second defeats it">
 
 In the far corner from the yard stands the Scholar's Tower, with one door and a guard on it. The door is a route
 whose only rule is the Captain's email, so no player passes, and the Captain never goes in: the Scholar fastens the
